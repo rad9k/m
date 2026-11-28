@@ -690,6 +690,8 @@ namespace m0.ZeroCode
 
         HashSet<IEdge> newLinesBeenList;
 
+        HashSet<IEdge> newLineDescentVisitedEdges;
+
         public StringBuilder Source;
 
         public IDictionary<IVertex, IList<IVertex>> Imports;
@@ -860,11 +862,16 @@ namespace m0.ZeroCode
             StringBuilder sb = new StringBuilder();
 
             if (AppendNewLines_remember > 0)
+            {
+                MinusZero.Instance.Log(1, "NL", "flush remember " + AppendNewLines_remember
+                    + " tabTimes " + tabTimes);
+
                 while (AppendNewLines_remember > 0)
                 {
                     AppendNewLines_remember--;
                     sb.Append(NewLine);
                 }
+            }
 
             sb.Append(NewLine);
 
@@ -898,6 +905,28 @@ namespace m0.ZeroCode
             return e.Meta.Value.ToString();
         }
 
+        string VertexValueForLog(IVertex vertex)
+        {
+            if (vertex == null || vertex.Value == null)
+                return "(null)";
+
+            string value = vertex.Value.ToString().Replace("\r", " ").Replace("\n", " ");
+
+            if (value.Length > 80)
+                value = value.Substring(0, 80);
+
+            return value;
+        }
+
+        void LogNewLineEdge(string where, IEdge edge, bool already)
+        {
+            MinusZero.Instance.Log(1, "NL", where
+                + " meta " + EdgeMetaForLog(edge)
+                + " already " + already
+                + " from " + VertexValueForLog(edge == null ? null : edge.From)
+                + " remember " + AppendNewLines_remember);
+        }
+
         bool AppendNewLines_onlyRemember(IEdge e)
         {
             string meta = EdgeMetaForLog(e);
@@ -911,9 +940,11 @@ namespace m0.ZeroCode
                     AppendNewLines_remember++;
                     newLinesBeenList.Add(e);
 
+                    LogNewLineEdge("AppendNewLines_onlyRemember", e, already);
                     return true;
                 }
 
+                LogNewLineEdge("AppendNewLines_onlyRemember", e, already);
                 return false;
             }
 
@@ -933,9 +964,11 @@ namespace m0.ZeroCode
                     AppendNewLines_remember++;
                     newLinesBeenList.Add(e);
 
+                    LogNewLineEdge("AppendNewLines", e, already);
                     return true;
                 }
 
+                LogNewLineEdge("AppendNewLines", e, already);
                 return false;
             }
 
@@ -2230,16 +2263,39 @@ namespace m0.ZeroCode
             {
                 // Matched keyword edges are added to BeenList before their To children are walked.
                 // $NewLine hung under a matched leaf (e.g. Expression:OK) would otherwise be skipped.
+                // A blank line after a call hangs on the last argument, deeper than that leaf,
+                // so the same scan also re-enters matched children that are already in BeenList.
+                if (newLineDescentVisitedEdges.Contains(baseEdge))
+                    return;
+
+                newLineDescentVisitedEdges.Add(baseEdge);
+
+                int newLineChildCount = 0;
+
                 if (baseEdge.To != null && !VertexOperations.IsLink_OldVersion(baseEdge))
                 {
-                    foreach (IEdge childEdge in baseEdge.To.OutEdgesRaw)
+                    foreach (IEdge childEdge in baseEdge.To.OutEdgesRaw.ToList())
                     {
-                        if (EdgeMetaForLog(childEdge) != "$NewLine")
+                        if (EdgeMetaForLog(childEdge) == "$NewLine")
+                        {
+                            newLineChildCount++;
+                            ZeroCodeGraph2String_Reccurent(childEdge, level, baseEdge, path);
+                            continue;
+                        }
+
+                        if (!BeenList.Contains(childEdge))
+                            continue;
+
+                        if (VertexOperations.IsLink_OldVersion(childEdge))
                             continue;
 
                         ZeroCodeGraph2String_Reccurent(childEdge, level, baseEdge, path);
                     }
                 }
+
+                if (newLineChildCount > 0)
+                    MinusZero.Instance.Log(1, "NL", "inBeen meta " + EdgeMetaForLog(baseEdge)
+                        + " newLineChildren " + newLineChildCount);
 
                 return;
             }
@@ -2395,6 +2451,7 @@ namespace m0.ZeroCode
             BeenList = new HashSet<IEdge>();
             BeenList_Keyword = new HashSet<IEdge>();
             newLinesBeenList = new HashSet<IEdge>();
+            newLineDescentVisitedEdges = new HashSet<IEdge>();
 
             Source = new StringBuilder();
             Imports = new Dictionary<IVertex, IList<IVertex>>();
@@ -2485,6 +2542,7 @@ namespace m0.ZeroCode
             BeenList = new HashSet<IEdge>();
             BeenList_Keyword = new HashSet<IEdge>();
             newLinesBeenList = new HashSet<IEdge>();
+            newLineDescentVisitedEdges = new HashSet<IEdge>();
 
             Source = new StringBuilder();
             Imports = new Dictionary<IVertex, IList<IVertex>>();
@@ -2531,6 +2589,7 @@ namespace m0.ZeroCode
             BeenList = new HashSet<IEdge>();
             BeenList_Keyword = new HashSet<IEdge>();
             newLinesBeenList = new HashSet<IEdge>();
+            newLineDescentVisitedEdges = new HashSet<IEdge>();
 
             Source = new StringBuilder();
             Imports = new Dictionary<IVertex, IList<IVertex>>();

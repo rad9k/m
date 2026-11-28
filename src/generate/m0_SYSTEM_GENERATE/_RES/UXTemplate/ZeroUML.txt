@@ -84,7 +84,7 @@
 			<@UXDecoratorTemplate :: "Association">
 				<@$Is :: @UXDecoratorTemplate>
 				<@EdgeTestQuery :: "$Is:Class\Association">
-				<@ToDiagramItemTestQuery :: "UXTemplate:Class">
+				<@ToDiagramItemTestQuery :: "">
 				<@DecoratorClass :: @LineDecorator>
 				<@ForceShowEditForm :: "True">
 				<@EdgeTargetInEdgePointingToTargetItemBaseEdgeTo :: "True">
