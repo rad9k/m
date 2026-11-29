@@ -272,15 +272,6 @@ namespace m0.ZeroCode
                     {
                         newLineCount++;
                         lineInfosThatResultedNewLine.Add(currentLineInfo);
-
-                        int nextNonEmptyLine = lineNo + 1;
-                        while (nextNonEmptyLine < processing.lineInfoList.Count
-                            && processing.lineInfoList[nextNonEmptyLine].isEmpty)
-                            nextNonEmptyLine++;
-
-                        MinusZero.Instance.Log(1, "NL", "parseNextLine empty line " + lineNo
-                            + " newLineCount " + newLineCount
-                            + " next " + processing.LinePreviewForLog(nextNonEmptyLine));
                     }
 
                     return parseNextLine();
@@ -3808,19 +3799,6 @@ namespace m0.ZeroCode
 
                     if (rangeAdded)
                     {
-                        int childBegLine = s.lineNo + 1;
-                        int childEndLine = nextLineLessTabCount - 1;
-                        LineInfo childEndInfo = lineInfoList[childEndLine];
-                        LineInfo childStopInfo = lineInfoList[nextLineLessTabCount];
-
-                        MinusZero.Instance.Log(1, "NL", "childText begLine " + childBegLine
-                            + " endLine " + childEndLine
-                            + " endTab " + childEndInfo.tabCount
-                            + " endEmpty " + childEndInfo.isEmpty
-                            + " stopLine " + nextLineLessTabCount
-                            + " stopTab " + childStopInfo.tabCount
-                            + " stopEmpty " + childStopInfo.isEmpty);
-
                         s.goToLine(nextLineLessTabCount - 1);
 
                         sPos = s.currentLineInfo.lineEnd; // XXX migh need correction
@@ -4261,12 +4239,6 @@ namespace m0.ZeroCode
 
                 lineInfoList.Add(li);
 
-                if (li.isEmpty)
-                    MinusZero.Instance.Log(1, "NL", "empty line " + (lineInfoList.Count - 1)
-                        + " tabCount " + li.tabCount
-                        + " lineBeg " + li.lineBeg
-                        + " lineEnd " + li.lineEnd);
-
                 next++;
 
                 if (next + 1 >= text.Length)
@@ -4282,39 +4254,6 @@ namespace m0.ZeroCode
             }
         }
 
-        string VertexValueForLog(IVertex vertex)
-        {
-            if (vertex == null || vertex.Value == null)
-                return "(null)";
-
-            string value = vertex.Value.ToString().Replace("\r", " ").Replace("\n", " ");
-
-            if (value.Length > 80)
-                value = value.Substring(0, 80);
-
-            return value;
-        }
-
-        string LinePreviewForLog(int lineIndex)
-        {
-            if (lineInfoList == null || lineIndex < 0 || lineIndex >= lineInfoList.Count)
-                return "(none)";
-
-            LineInfo lineInfo = lineInfoList[lineIndex];
-
-            if (lineInfo.isEmpty || lineInfo.lineEnd < lineInfo.lineBeg
-                || lineInfo.lineBeg < 0 || lineInfo.lineEnd >= text.Length)
-                return "(empty)";
-
-            string preview = text.Substring(lineInfo.lineBeg, lineInfo.lineEnd - lineInfo.lineBeg + 1);
-            preview = preview.Replace("\r", " ").Replace("\n", " ");
-
-            if (preview.Length > 80)
-                preview = preview.Substring(0, 80);
-
-            return preview;
-        }
-
         static bool CanHangNewLine(IVertex vertex)
         {
             return vertex != null && !(vertex is ToVertexMock);
@@ -4325,7 +4264,6 @@ namespace m0.ZeroCode
             if (s.newLineCount != 0)
             {
                 IVertex toAdd = null;
-                bool isLineRoot = false;
 
                 /*if (s.lastAddedVertexParent != null) // WAS
                     toAdd = s.lastAddedVertexParent;
@@ -4336,20 +4274,11 @@ namespace m0.ZeroCode
                 // would throw MissingMethodException. A link line keeps lineRoot null
                 // and hangs $NewLine on the real parent, as before.
                 if (CanHangNewLine(s.lineRootVertex))
-                {
                     toAdd = s.lineRootVertex;
-                    isLineRoot = true;
-                }
                 else if (CanHangNewLine(s.lastAddedVertex))
                     toAdd = s.lastAddedVertex;
                 else if (CanHangNewLine(s.lastAddedVertexParent))
                     toAdd = s.lastAddedVertexParent;
-
-                MinusZero.Instance.Log(1, "NL", "AddNewLines count " + s.newLineCount
-                    + " lineNo " + s.lineNo
-                    + " toAdd " + VertexValueForLog(toAdd)
-                    + " sameAsLastAdded " + object.ReferenceEquals(toAdd, s.lastAddedVertex)
-                    + " lineRoot " + isLineRoot);
 
                 if (toAdd != null)
                     for (int x = 0; x < s.newLineCount; x++)
@@ -4477,11 +4406,6 @@ namespace m0.ZeroCode
             {
                 if (s.parseRecurrentReturnNo > 0)
                 {
-                    MinusZero.Instance.Log(1, "NL", "unwind without ProcessLine line " + s.lineNo
-                        + " parseRecurrentReturnNo " + s.parseRecurrentReturnNo
-                        + " newLineCount " + s.newLineCount
-                        + " line " + LinePreviewForLog(s.lineNo));
-
                     s.parseRecurrentReturnNo--;
                     s.skipParse = true;
                     return errors;
@@ -4511,14 +4435,6 @@ namespace m0.ZeroCode
                     s.skipParse = true;
 
                     s.parseRecurrentReturnNo = prevTabCount - thisTabCount;
-
-                    MinusZero.Instance.Log(1, "NL", "dedent line " + s.lineNo
-                        + " thisTab " + thisTabCount
-                        + " prevTab " + prevTabCount
-                        + " newLineCount " + s.newLineCount
-                        + " parseRecurrentReturnNo " + s.parseRecurrentReturnNo
-                        + " line " + LinePreviewForLog(s.lineNo)
-                        + " lastAdded " + VertexValueForLog(s.lastAddedVertex));
 
                     return errors;
                 }

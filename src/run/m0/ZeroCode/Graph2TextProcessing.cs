@@ -862,16 +862,11 @@ namespace m0.ZeroCode
             StringBuilder sb = new StringBuilder();
 
             if (AppendNewLines_remember > 0)
-            {
-                MinusZero.Instance.Log(1, "NL", "flush remember " + AppendNewLines_remember
-                    + " tabTimes " + tabTimes);
-
                 while (AppendNewLines_remember > 0)
                 {
                     AppendNewLines_remember--;
                     sb.Append(NewLine);
                 }
-            }
 
             sb.Append(NewLine);
 
@@ -898,53 +893,23 @@ namespace m0.ZeroCode
 
         int AppendNewLines_remember = 0;
 
-        string EdgeMetaForLog(IEdge e)
+        bool IsNewLineEdge(IEdge e)
         {
-            if (e == null || e.Meta == null || e.Meta.Value == null)
-                return "(null)";
-            return e.Meta.Value.ToString();
-        }
-
-        string VertexValueForLog(IVertex vertex)
-        {
-            if (vertex == null || vertex.Value == null)
-                return "(null)";
-
-            string value = vertex.Value.ToString().Replace("\r", " ").Replace("\n", " ");
-
-            if (value.Length > 80)
-                value = value.Substring(0, 80);
-
-            return value;
-        }
-
-        void LogNewLineEdge(string where, IEdge edge, bool already)
-        {
-            MinusZero.Instance.Log(1, "NL", where
-                + " meta " + EdgeMetaForLog(edge)
-                + " already " + already
-                + " from " + VertexValueForLog(edge == null ? null : edge.From)
-                + " remember " + AppendNewLines_remember);
+            return e != null && e.Meta != null && GeneralUtil.CompareStrings(e.Meta.Value, "$NewLine");
         }
 
         bool AppendNewLines_onlyRemember(IEdge e)
         {
-            string meta = EdgeMetaForLog(e);
-
-            if (meta == "$NewLine")
+            if (IsNewLineEdge(e))
             {
-                bool already = newLinesBeenList.Contains(e);
-
-                if (!already)
+                if (!newLinesBeenList.Contains(e))
                 {
                     AppendNewLines_remember++;
                     newLinesBeenList.Add(e);
 
-                    LogNewLineEdge("AppendNewLines_onlyRemember", e, already);
                     return true;
                 }
 
-                LogNewLineEdge("AppendNewLines_onlyRemember", e, already);
                 return false;
             }
 
@@ -953,22 +918,16 @@ namespace m0.ZeroCode
 
         bool AppendNewLines(IEdge e)
         {
-            string meta = EdgeMetaForLog(e);
-
-            if (meta == "$NewLine")
+            if (IsNewLineEdge(e))
             {
-                bool already = newLinesBeenList.Contains(e);
-
-                if (!already)
+                if (!newLinesBeenList.Contains(e))
                 {
                     AppendNewLines_remember++;
                     newLinesBeenList.Add(e);
 
-                    LogNewLineEdge("AppendNewLines", e, already);
                     return true;
                 }
 
-                LogNewLineEdge("AppendNewLines", e, already);
                 return false;
             }
 
@@ -2270,15 +2229,12 @@ namespace m0.ZeroCode
 
                 newLineDescentVisitedEdges.Add(baseEdge);
 
-                int newLineChildCount = 0;
-
                 if (baseEdge.To != null && !VertexOperations.IsLink_OldVersion(baseEdge))
                 {
                     foreach (IEdge childEdge in baseEdge.To.OutEdgesRaw.ToList())
                     {
-                        if (EdgeMetaForLog(childEdge) == "$NewLine")
+                        if (IsNewLineEdge(childEdge))
                         {
-                            newLineChildCount++;
                             ZeroCodeGraph2String_Reccurent(childEdge, level, baseEdge, path);
                             continue;
                         }
@@ -2292,10 +2248,6 @@ namespace m0.ZeroCode
                         ZeroCodeGraph2String_Reccurent(childEdge, level, baseEdge, path);
                     }
                 }
-
-                if (newLineChildCount > 0)
-                    MinusZero.Instance.Log(1, "NL", "inBeen meta " + EdgeMetaForLog(baseEdge)
-                        + " newLineChildren " + newLineChildCount);
 
                 return;
             }
