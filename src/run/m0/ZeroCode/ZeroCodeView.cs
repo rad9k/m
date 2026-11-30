@@ -128,7 +128,9 @@ namespace m0.ZeroCode
                 GraphUtil.GetSubGraphWithoutLinksAsList(sourceBaseVertex)
                     .ToList();
             HashSet<IVertex> importedTargets =
-                GetImportedTargetsToPreserve(subGraph);
+                GetImportedTargetsToPreserve(
+                    subGraph,
+                    out HashSet<IVertex> namedImportNameVertices);
 
             foreach (IVertex v in subGraph) {
                 IVertex v_new = MinusZero.Instance.CreateTempVertex();
@@ -143,16 +145,18 @@ namespace m0.ZeroCode
                 sourceBaseVertex,
                 sourceLinerizedDict,
                 importedTargets,
+                namedImportNameVertices,
+                new Dictionary<IVertex, bool>(),
                 beenList);
         }
 
         static HashSet<IVertex> GetImportedTargetsToPreserve(
-            IList<IVertex> sourceSubGraph)
+            IList<IVertex> sourceSubGraph,
+            out HashSet<IVertex> namedImportNameVertices)
         {
             HashSet<IVertex> importedTargets =
                 new HashSet<IVertex>();
-            HashSet<IVertex> namedImportVertices =
-                new HashSet<IVertex>();
+            namedImportNameVertices = new HashSet<IVertex>();
 
             foreach (IVertex vertex in sourceSubGraph)
                 foreach (IEdge edge in vertex.OutEdgesRaw)
@@ -173,22 +177,83 @@ namespace m0.ZeroCode
                                  edge.Meta,
                                  "$ImportMeta"))
                     {
-                        namedImportVertices.Add(edge.To);
+                        namedImportNameVertices.Add(edge.To);
                     }
                 }
 
             foreach (IVertex vertex in sourceSubGraph)
                 foreach (IEdge edge in vertex.OutEdgesRaw)
-                    if (namedImportVertices.Contains(edge.Meta))
+                    if (namedImportNameVertices.Contains(edge.Meta))
                         importedTargets.Add(edge.To);
 
             return importedTargets;
+        }
+
+        static bool IsImportEdge(
+            IEdge edge,
+            ISet<IVertex> namedImportNameVertices)
+        {
+            if (edge?.Meta == null)
+                return false;
+
+            if (GeneralUtil.CompareStrings(edge.Meta, "$ImportDirect") ||
+                GeneralUtil.CompareStrings(edge.Meta, "$ImportDirectMeta") ||
+                GeneralUtil.CompareStrings(edge.Meta, "$Import") ||
+                GeneralUtil.CompareStrings(edge.Meta, "$ImportMeta"))
+                return true;
+
+            return namedImportNameVertices != null &&
+                namedImportNameVertices.Contains(edge.Meta);
+        }
+
+        static bool ImportedTargetContainsNextAtom(
+            IVertex target,
+            Dictionary<IVertex, bool> nextAtomByImportedTarget)
+        {
+            if (target == null)
+                return false;
+
+            if (nextAtomByImportedTarget.TryGetValue(target, out bool containsNextAtom))
+                return containsNextAtom;
+
+            containsNextAtom = ContainsNextAtomWithoutLinks(target);
+            nextAtomByImportedTarget[target] = containsNextAtom;
+            return containsNextAtom;
+        }
+
+        static bool ContainsNextAtomWithoutLinks(IVertex root)
+        {
+            HashSet<IVertex> visited = new HashSet<IVertex>();
+            Stack<IVertex> pending = new Stack<IVertex>();
+            pending.Push(root);
+
+            while (pending.Count > 0)
+            {
+                IVertex current = pending.Pop();
+
+                if (current == null || !visited.Add(current))
+                    continue;
+
+                foreach (IEdge edge in current.OutEdgesRaw)
+                {
+                    if (edge.Meta == dict.NextAtomMeta)
+                        return true;
+
+                    if (edge.To != null &&
+                        (edge.Meta == null || !VertexOperations.IsLink(edge)))
+                        pending.Push(edge.To);
+                }
+            }
+
+            return false;
         }
 
         static IVertex LinearizeGraph_Reccurent(
             IVertex sourceVertex,
             IDictionary<IVertex, IVertex> sourceLinerizedDict,
             ISet<IVertex> importedTargets,
+            ISet<IVertex> namedImportNameVertices,
+            Dictionary<IVertex, bool> nextAtomByImportedTarget,
             IList<IVertex> beenList)
         {
             if (!sourceLinerizedDict.ContainsKey(sourceVertex))
@@ -216,9 +281,19 @@ namespace m0.ZeroCode
                 }
 
                 IVertex linearizedTo;
+                bool targetIsImported = importedTargets.Contains(e.To);
+                bool isImportEdge = IsImportEdge(e, namedImportNameVertices);
+                bool targetContainsNextAtom =
+                    targetIsImported &&
+                    ImportedTargetContainsNextAtom(
+                        e.To,
+                        nextAtomByImportedTarget);
+                bool keepImportedOriginal =
+                    targetIsImported &&
+                    (isImportEdge || !targetContainsNextAtom);
 
                 if (VertexOperations.IsLink_OldVersion(e) ||
-                    importedTargets.Contains(e.To) ||
+                    keepImportedOriginal ||
                     !sourceLinerizedDict.ContainsKey(e.To))
                     linearizedTo = e.To;
                 else
@@ -231,6 +306,8 @@ namespace m0.ZeroCode
                     e.To,
                     sourceLinerizedDict,
                     importedTargets,
+                    namedImportNameVertices,
+                    nextAtomByImportedTarget,
                     beenList);
             }
 
