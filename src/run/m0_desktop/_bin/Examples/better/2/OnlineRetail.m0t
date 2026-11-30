@@ -1,0 +1,1695 @@
+System\FormalTextLanguage\ZeroCode_VertexAndManyLines
+""
+	<@Structure\System :: "OnlineRetail">
+		<@$Is :: @Structure\System>
+		<@Structure\Model :: "OnlineRetailModel">
+			<@$Is :: @Structure\Model>
+			class "Product"
+				attribute "BusinessID" @String
+					<@$ShortName :: "product">
+				attribute "Name" @String
+				attribute "Price" @Decimal
+				attribute "Description" @String
+			class "Order"
+				attribute "BusinessID" @String
+					<@$ShortName :: "order">
+				association "Product" @OnlineRetail\OnlineRetailModel\Product "0":"-1"
+				association "State" @OnlineRetail\OnlineRetailModel\OrderState
+				aggregation "Payment" @OnlineRetail\OnlineRetailModel\Payment
+				association "Address" @OnlineRetail\OnlineRetailModel\Address
+			class "User"
+				attribute "BusinessID" @String
+					<@$ShortName :: "user">
+				attribute "Name" @String
+				attribute "Surname" @String
+				attribute "Email" @String
+				attribute "PasswordHash" @String
+				aggregation "Address" @OnlineRetail\OnlineRetailModel\Address "0":"-1"
+				aggregation "PaymentMethod" @OnlineRetail\OnlineRetailModel\PaymentMethod "0":"-1"
+				aggregation "Order" @OnlineRetail\OnlineRetailModel\Order "0":"-1"
+				aggregation "Token" @OnlineRetail\OnlineRetailModel\Token "0":"-1"
+			class "PaymentMethod"
+				attribute "BusinessID" @String
+					<@$ShortName :: "pay_method">
+			class "Address"
+				attribute "BusinessID" @String
+					<@$ShortName :: "address">
+				attribute "AddressLine1" @String
+				attribute "AddressLine2" @String
+				attribute "PostalCode" @String
+				attribute "City" @String
+				attribute "Country" @String
+			class "CardPaymentMethod"
+				inherits @OnlineRetail\OnlineRetailModel\PaymentMethod
+				attribute "Owner" @String
+				attribute "NumberLast4" @String
+				attribute "ExpiryMonth" @Integer
+				attribute "ExpiryYear" @Integer
+				attribute "Brand" @OnlineRetail\OnlineRetailModel\CardBrand
+				attribute "ProviderToken" @String
+				attribute "ProviderCustomerId" @String
+			class "PayPalPaymentMethod"
+				inherits @OnlineRetail\OnlineRetailModel\PaymentMethod
+				attribute "Email" @String
+				attribute "PayerId" @String
+			class "Payment"
+				attribute "BusinessID" @String
+					<@$ShortName :: "payment">
+				attribute "PaymentStartedTimestamp" @DateTime "0":"1"
+				attribute "PaymentFailedTimestamp" @DateTime "0":"1"
+				attribute "PaymentSuccededTimestamp" @DateTime "0":"1"
+				attribute "Ammount" @Decimal
+				association "PaymentMethod" @OnlineRetail\OnlineRetailModel\PaymentMethod
+			class "Token"
+				attribute "TokenString" @String
+				attribute "Expiry" @DateTime
+			class "Category"
+				attribute "BusinessID" @String
+					<@$ShortName :: "category">
+				attribute "Name" @String
+				aggregation "Product" @OnlineRetail\OnlineRetailModel\Product "0":"-1"
+			class "Shop"
+				aggregation "User" @OnlineRetail\OnlineRetailModel\User "0":"-1"
+				aggregation "Category" @OnlineRetail\OnlineRetailModel\Category "0":"-1"
+			<@UX\UXContainer :: "Order state">
+				<@$Is :: @UX\UXContainer>
+				<@IsExpanded :: "True">
+				<@HasMiniatures :: "True">
+				<@Scale :: "60">
+				<@BaseEdge :: "">
+					<@$Is :: @Edge>
+					<@From :: @Start:\Examples\'OnlineRetail.m0t'\$Store:>
+					<@Meta :: @$Empty>
+				<@SelectedEdges :: "">
+				<@ShowSelectedEdgesBaseEdge :: "False">
+				<@Size :: "">
+					<@$Is :: @UX\Size>
+					<@Width :: "5000">
+					<@Height :: "5000">
+				<@NewItemUXTemplate :: @System\Data\UX\Templates\ZeroUML>
+				<@Item :: "">
+					<@$Is :: @UX\ContainerItem>
+					<@IsExpanded :: "True">
+					<@HasMiniatures :: "True">
+					<@Scale :: "100">
+					<@SelectedEdges :: "">
+					<@ShowSelectedEdgesBaseEdge :: "False">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "1364.0807045391268">
+						<@Y :: "330.5039376218322">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\'Automata CONTAINER'>
+					<@ShowMeta :: "True">
+					<@BackgroundColor :: "VeryVeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "248">
+						<@Green :: "255">
+						<@Blue :: "248">
+						<@Opacity :: "255">
+					<@UX\MultiContainerItem\SubBackgroundColor :: "VeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "210">
+						<@Green :: "255">
+						<@Blue :: "210">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@Meta :: @Automata>
+						<@To :: @OnlineRetail\OnlineRetailModel\OrderState>
+					<@Size :: "">
+						<@$Is :: @UX\Size>
+						<@Width :: "1050.6137037037042">
+						<@Height :: "538.0274074074076">
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "26.62166666666667">
+							<@Y :: "33.376666666666665">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"2">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "323.0749999999998">
+							<@Y :: "33.37666666666661">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"6">>>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"1">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "318.6216666666662">
+							<@Y :: "158.04333333333344">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"5">>>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"4">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "305.6183333333329">
+							<@Y :: "218.0433333333332">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"7">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "45.511666666666656">
+							<@Y :: "140.90047619047596">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"6">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "259.4016666666654">
+							<@Y :: "96.7099999999997">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"2">>>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"3">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "318.3683333333331">
+							<@Y :: "278.33000000000004">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCollected>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"8">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "319.621666666666">
+							<@Y :: "332.3299999999999">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCollected>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCollected>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderSent>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"9">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "333.9549999999995">
+							<@Y :: "387.6633333333333">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderSent>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderSent>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderDelivered>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"10">>>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderSent>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\DeliveryFailed>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"11">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "318.3683333333332">
+							<@Y :: "442.04333333333324">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderDelivered>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderDelivered>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnCreated>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"12">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "67.56880952380925">
+							<@Y :: "442.04333333333324">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\DeliveryFailed>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "604.9073809523807">
+							<@Y :: "442.04333333333324">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnCreated>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnCreated>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnSent>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"13">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "616.1454761904747">
+							<@Y :: "387.6633333333332">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnSent>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnSent>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDelivered>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"14">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "601.4840476190469">
+							<@Y :: "332.32999999999987">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDelivered>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDelivered>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnConfirmed>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"15">>>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDelivered>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDisputed>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"17">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "599.0579824561394">
+							<@Y :: "278.33000000000004">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnConfirmed>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnConfirmed>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnRefundPaid>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"16">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "596.7620175438591">
+							<@Y :: "218.04333333333315">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnRefundPaid>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "831.8497368421042">
+							<@Y :: "278.33">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDisputed>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDisputed>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDeclined>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"18">>>
+						<@Decorator :: "">
+							<@$Is :: @UX\LineDecorator>
+							<@Scale :: "100">
+							<@BaseEdge :: "">
+								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDisputed>
+								<@Edge\Meta :: @Automata\State\Transition>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnConfirmed>
+							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
+							<@EndAnchor :: @UX\LineEndEnum\Arrow>
+							<@HideLabel :: "True">
+
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"15">>>
+					<@Item :: "">
+						<@$Is :: @UX\RectangleVisualiserItem>
+						<@Scale :: "100">
+						<@ShowIcons :: "True">
+						<@FontSize :: "14">
+						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+						<@Position :: "">
+							<@$Is :: @UX\Position>
+							<@X :: "831.8497368421049">
+							<@Y :: "218.04333333333324">
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
+						<@ShowMeta :: "True">
+						<@RoundEdgeSize :: "8">
+						<@BackgroundColor :: "VeryVeryVeryLightGreen">
+							<@$Is :: @UX\Color>
+							<@Red :: "237">
+							<@Green :: "255">
+							<@Blue :: "237">
+							<@Opacity :: "255">
+						<@BaseEdge :: "">
+							<@$Is :: @Edge>
+							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
+							<@Meta :: @Automata\State>
+							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ReturnDeclined>
+						<@Size :: "">
+							<@$Is :: @UX\Size>
+							<@Width :: "185.40333333333274">
+							<@Height :: "37.620000000000005">
+			automata "OrderState"
+				state "CompletingOrder"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted
+				state "OrderCompleted"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined
+					transition @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder
+				state "PaymentStarted"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed
+					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
+				state "PaymentCompleted"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
+				state "PaymentFailed"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined
+				state "ShippingAdressDefined"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted
+					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
+				state "CollectingOrder"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderCollected
+				state "OrderCollected"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderSent
+				state "OrderSent"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderDelivered
+					transition @OnlineRetail\OnlineRetailModel\OrderState\DeliveryFailed
+				state "OrderDelivered"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnCreated
+				state "DeliveryFailed"
+				state "ReturnCreated"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnSent
+				state "ReturnSent"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnDelivered
+				state "ReturnConfirmed"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnRefundPaid
+				state "ReturnRefundPaid"
+				state "ReturnDisputed"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnDeclined
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnConfirmed
+				state "ReturnDelivered"
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnConfirmed
+					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnDisputed
+				state "ReturnDeclined"
+			enum "CardBrand" ("Visa", "Mastercard")
+			<@UX\UXContainer :: "Data model">
+				<@$Is :: @UX\UXContainer>
+				<@IsExpanded :: "True">
+				<@HasMiniatures :: "True">
+				<@Scale :: "70">
+				<@BaseEdge :: "">
+					<@$Is :: @Edge>
+					<@From :: @OnlineRetail>
+					<@Meta :: @Structure\Model>
+					<@To :: @OnlineRetail\OnlineRetailModel>
+				<@SelectedEdges :: "">
+				<@ShowSelectedEdgesBaseEdge :: "True">
+				<@Size :: "">
+					<@$Is :: @UX\Size>
+					<@Width :: "5000">
+					<@Height :: "5000">
+				<@NewItemUXTemplate :: @System\Data\UX\Templates\ZeroUML>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2129.629611">
+						<@Y :: "207.17999999999995">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\Product>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2313.329999999999">
+						<@Y :: "207.17999999999995">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\Order>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Order>
+							<@Edge\Meta :: @Class\Association>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Order\Product>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Association>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"1">>>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Order>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Order\Payment>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"8">>>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Order>
+							<@Edge\Meta :: @Class\Association>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Order\Address>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Association>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"5">>>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Order>
+							<@Edge\Meta :: @Class\Association>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Order\State>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Association>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"12">>>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2307.3599999999997">
+						<@Y :: "338.0558">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\User>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\User>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\Address>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"5">>>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\User>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\PaymentMethod>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"4">>>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\User>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\Order>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"2">>>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\User>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\Token>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"9">>>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2552.343333333333">
+						<@Y :: "364.59579999999994">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\PaymentMethod>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2307.3599999999997">
+						<@Y :: "516.0600000000001">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\Address>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2478.743333333333">
+						<@Y :: "471.9800000000001">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\CardPaymentMethod>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\CardPaymentMethod>
+							<@Edge\Meta :: @$Inherits>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\PaymentMethod>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Inherits>
+						<@EndAnchor :: @UX\LineEndEnum\Triangle>
+						<@HideLabel :: "True">
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"4">>>
+					<@Size :: "">
+						<@$Is :: @UX\Size>
+						<@Width :: "203.73444444444408">
+						<@Height :: "148.81999999999988">
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2699.544444444445">
+						<@Y :: "471.9800000000001">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\PayPalPaymentMethod>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\PayPalPaymentMethod>
+							<@Edge\Meta :: @$Inherits>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\PaymentMethod>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Inherits>
+						<@EndAnchor :: @UX\LineEndEnum\Triangle>
+						<@HideLabel :: "True">
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"4">>>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2491.5133333333333">
+						<@Y :: "207.17999999999995">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\Payment>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Payment>
+							<@Edge\Meta :: @Class\Association>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Payment\PaymentMethod>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Association>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"4">>>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2127.7729443333333">
+						<@Y :: "338.0558">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\Token>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "1936.1998055000001">
+						<@Y :: "259.90000000000003">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\Category>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Category>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Category\Product>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"1">>>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2296.9599999999996">
+						<@Y :: "121.35579999999995">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
+					<@ShowMeta :: "False">
+					<@ConstantLabel :: "class">
+					<@VisualiserClass :: @System\Meta\Visualiser\Class>
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Class>
+						<@To :: @OnlineRetail\OnlineRetailModel\Shop>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Shop>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Shop\User>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"3">>>
+					<@Decorator :: "">
+						<@$Is :: @UX\LineDecorator>
+						<@Scale :: "100">
+						<@BaseEdge :: "">
+							<@Edge\From :: @OnlineRetail\OnlineRetailModel\Shop>
+							<@Edge\Meta :: @Class\Aggregation>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\Shop\Category>
+						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
+						<@StartAnchor :: @UX\LineEndEnum\Diamond>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"10">>>
+				<@Item :: "">
+					<@$Is :: @UX\RectangleVisualiserItem>
+					<@Scale :: "100">
+					<@ShowIcons :: "True">
+					<@FontSize :: "14">
+					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+					<@Position :: "">
+						<@$Is :: @UX\Position>
+						<@X :: "2424.266666666666">
+						<@Y :: "137.0571428571428">
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Automata>
+					<@ShowMeta :: "True">
+					<@BackgroundColor :: "VeryVeryVeryLightGreen">
+						<@$Is :: @UX\Color>
+						<@Red :: "237">
+						<@Green :: "255">
+						<@Blue :: "237">
+						<@Opacity :: "255">
+					<@BaseEdge :: "">
+						<@$Is :: @Edge>
+						<@From :: @OnlineRetail\OnlineRetailModel>
+						<@Meta :: @Automata>
+						<@To :: @OnlineRetail\OnlineRetailModel\OrderState>
+		<@Component :: "BackendService">
+			<@$Is :: @Structure\Component>
+			package "Maintenance"
+				import @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB direct meta
+
+				variable "x" @Vertex
+
+				function "DeleteAllUsers" ()
+					variable "myShop" @Vertex
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+					myShop -< myShop\User:
+
+				@@OnlineRetail\BackendService\Maintenance\DeleteAllUsers[]
+			<@ReadWrite :: @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB>
+			package "FrontendService"
+
+				import @System\Lib\Std direct meta
+				import @System\Lib\Cryptography direct meta
+				import @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel direct meta
+				import @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB direct meta
+
+				variable "t" @Vertex
+				variable "x" @Vertex
+
+				function "CreateUser" @String(@String "name", @String "surname", @String "email", @String "password")
+					variable "myShop" @Vertex
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					if myShop\User{Email:'(email)'}<> > "0"
+						return "USER EXIST"
+
+					$stack +< @@OnlineRetail\OnlineRetailModel\Shop\User :: ""
+					User = new @@OnlineRetail\OnlineRetailModel\User[]
+					User\BusinessID = @@System\Lib\Std\CreateURN[@@OnlineRetail\OnlineRetailModel\User\BusinessID]
+					User\Name = name
+					User\Surname = surname
+					User\Email = email
+					User\PasswordHash = @@System\Lib\Cryptography\HashPassword[password]
+
+					@@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop <<copy<< User
+
+					return "OK"
+
+				function "Login" @String(@String "email", @String "password")
+					variable "PasswordHash" @String
+					variable "user" @Vertex
+					variable "myShop" @Vertex
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					user = myShop\User{Email:'(email)'}
+
+					if user<> == "1"
+						if @@System\Lib\Cryptography\'VerifyPassword'[password, user\PasswordHash]
+							$stack +< @@OnlineRetail\OnlineRetailModel\User\Token :: ""
+							Token = new @@OnlineRetail\OnlineRetailModel\Token[]
+							Token\TokenString = @@System\Lib\Cryptography\GenerateToken[]
+							Token\Expiry = @@System\Lib\Std\DateTime_Now[]
+							Token\Expiry.Add[new @@TimeSpan["0", "0", "0", "1"]]
+							user <<copy<< Token
+
+							return Token\TokenString
+
+					return "ERROR"
+
+				function "GetCategories" @OnlineRetail\OnlineRetailModel\Category()
+					variable "myShop" @Vertex
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					return myShop\Category
+
+				function "GetProducts" @OnlineRetail\OnlineRetailModel\Product(@String "categoryBusinessID")
+					variable "myShop" @Vertex
+					variable "product" @OnlineRetail\OnlineRetailModel\Product
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					product = myShop\Category{BusinessID:'(categoryBusinessID)'}\Product
+
+					return product
+
+				function "GetUser_internal" @OnlineRetail\OnlineRetailModel\User(@String "tokenString")
+					variable "myShop" @Vertex
+					variable "token" @OnlineRetail\OnlineRetailModel\Token
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					token = myShop\User\Token{TokenString:'(tokenString)'}
+
+					if @@System\Lib\Std\DateTime_Now[].IsEarlierThan[token\Expiry]
+						return token#Token
+
+					return ~00
+
+				function "GetUser" @OnlineRetail\OnlineRetailModel\User(@String "tokenString")
+					return @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+				function "GetOrders" @OnlineRetail\OnlineRetailModel\Order(@String "tokenString")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						return user\Order
+
+					return "ERROR"
+
+				function "GetOrder" @String(@String "tokenString", @String "orderBusinessID")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "order" @OnlineRetail\OnlineRetailModel\Order
+					variable "myShop" @Vertex
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						order = user\Order{BusinessID:'(orderBusinessID)'}
+						if (order<> == "1")
+							return order
+
+					return "ERROR"
+
+				function "CreateOrder" @String(@String "tokenString")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						$stack +< @@OnlineRetail\OnlineRetailModel\User\Order :: ""
+						Order = new @@OnlineRetail\OnlineRetailModel\Order[]
+						Order\BusinessID = @@System\Lib\Std\CreateURN[@@OnlineRetail\OnlineRetailModel\Order\BusinessID]
+						Order\State = @@OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
+
+						user <<copy<< Order
+
+						return Order\BusinessID
+
+					return "ERROR"
+
+				function "AddAddress" @String(@String "tokenString", @String "addressLine1", @String "addressLine2", @String "postalCode", @String "city", @String "country")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						$stack +< @@OnlineRetail\OnlineRetailModel\User\Address :: ""
+						Address = new @@OnlineRetail\OnlineRetailModel\Address[]
+						Address\BusinessID = @@System\Lib\Std\CreateURN[@@OnlineRetail\OnlineRetailModel\Address\BusinessID]
+						Address\AddressLine1 = addressLine1
+						Address\AddressLine2 = addressLine2
+						Address\PostalCode = postalCode
+						Address\City = city
+						Address\Country = country
+
+						user <<copy<< Address
+
+						return Address\BusinessID
+
+					return "ERROR"
+
+				function "DeleteAddress" @String(@String "tokenString", @String "addressBusinessID")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "address" @OnlineRetail\OnlineRetailModel\Address
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						address = user\Address{BusinessID:'(addressBusinessID)'}
+						if address<> == "1"
+							user ~< address
+							return "OK"
+
+					return "ERROR"
+
+				function "AddPayPalPaymentMethod" @String(@String "tokenString", @String "email", @String "payerId")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						$stack +< @@OnlineRetail\OnlineRetailModel\User\PaymentMethod :: ""
+						PaymentMethod = new @@OnlineRetail\OnlineRetailModel\PayPalPaymentMethod[]
+						PaymentMethod\BusinessID = @@System\Lib\Std\CreateURN[@@OnlineRetail\OnlineRetailModel\PaymentMethod\BusinessID]
+						PaymentMethod\Email = email
+						PaymentMethod\PayerId = payerId
+
+						user <<copy<< PaymentMethod
+
+						return PaymentMethod\BusinessID
+
+					return "ERROR"
+
+				function "AddCardPaymentMethod" @String(@String "tokenString", @String "owner", @String "numberLast4", @Integer "expiryMonth", @Integer "expiryYear", @OnlineRetail\OnlineRetailModel\CardBrand "brand", @String "providerToken", @String "providerCustomerId")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						$stack +< @@OnlineRetail\OnlineRetailModel\User\PaymentMethod :: ""
+						PaymentMethod = new @@OnlineRetail\OnlineRetailModel\CardPaymentMethod[]
+						PaymentMethod\BusinessID = @@System\Lib\Std\CreateURN[@@OnlineRetail\OnlineRetailModel\PaymentMethod\BusinessID]
+						PaymentMethod\Owner = owner
+						PaymentMethod\NumberLast4 = numberLast4
+						PaymentMethod\ExpiryMonth = expiryMonth
+						PaymentMethod\ExpiryYear = expiryYear
+						PaymentMethod\Brand = brand
+						PaymentMethod\ProviderToken = providerToken
+						PaymentMethod\ProviderCustomerId = providerCustomerId
+
+						user <<copy<< PaymentMethod
+
+						return PaymentMethod\BusinessID
+
+					return "ERROR"
+
+				function "DeletePaymentMethod" @String(@String "tokenString", @String "paymentMethodBusinessID")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "paymentMethod" @OnlineRetail\OnlineRetailModel\PaymentMethod
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						paymentMethod = user\PaymentMethod{BusinessID:'(paymentMethodBusinessID)'}
+						if paymentMethod<> == "1"
+							user ~< paymentMethod
+							return "OK"
+
+					return "ERROR"
+
+				function "AddProductToOrder" @String(@String "tokenString", @String "orderBusinessID", @String "productBusinessID")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "order" @OnlineRetail\OnlineRetailModel\Order
+					variable "product" @OnlineRetail\OnlineRetailModel\Product
+					variable "myShop" @Vertex
+					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						order = user\Order{BusinessID:'(orderBusinessID)'}
+						product = myShop\Category\Product{BusinessID:'(productBusinessID)'}
+						if (product<> == "1") & (order<> == "1")
+							order +< @@OnlineRetail\OnlineRetailModel\Product ::> product
+							return "OK"
+
+					return "ERROR"
+
+				function "DeleteProductFromOrder" @String(@String "tokenString", @String "orderBusinessID", @String "productBusinessID")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "order" @OnlineRetail\OnlineRetailModel\Order
+					variable "product" @OnlineRetail\OnlineRetailModel\Product
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						order = user\Order{BusinessID:'(orderBusinessID)'}
+						product = order\Product{BusinessID:'(productBusinessID)'}
+						if product<> == "1"
+							order ~< product
+							return "OK"
+
+					return "ERROR"
+
+				function "SetOrdersAddress" @String(@String "tokenString", @String "orderBusinessID", @String "addressBusinessID")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "order" @OnlineRetail\OnlineRetailModel\Order
+					variable "address" @OnlineRetail\OnlineRetailModel\Product
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						order = user\Order{BusinessID:'(orderBusinessID)'}
+						address = user\Address{BusinessID:'(addressBusinessID)'}
+						if (order<> == "1") & (address<> == "1")
+							order\Address = address
+							return "OK"
+
+					return "ERROR"
+
+				@@OnlineRetail\BackendService\FrontendService\CreateUser["n", "s", "e", "pwd"]
+				t = @@OnlineRetail\BackendService\FrontendService\Login["e", "pwd"]
+				x = @@OnlineRetail\BackendService\FrontendService\CreateOrder[t]
+				x = @@OnlineRetail\BackendService\FrontendService\SetOrdersAddress[t, x, "urn:m0:address:01a1990c-366c-76b4-ac28-8f5fbefb9b7c"]
+		<@UX\UXContainer :: "OnlineRetail">
+			<@$Is :: @UX\UXContainer>
+			<@IsExpanded :: "True">
+			<@HasMiniatures :: "True">
+			<@Scale :: "70">
+			<@BaseEdge :: "">
+				<@$Is :: @Edge>
+				<@From :: @Start:\Examples\'OnlineRetail.m0t'\$Store:>
+				<@Meta :: @Structure\System>
+				<@To :: @OnlineRetail>
+			<@SelectedEdges :: "">
+			<@ShowSelectedEdgesBaseEdge :: "False">
+			<@Size :: "">
+				<@$Is :: @UX\Size>
+				<@Width :: "5000">
+				<@Height :: "5000">
+			<@NewItemUXTemplate :: @System\Data\UX\Templates\ZeroUML>
+			<@Item :: "">
+				<@$Is :: @UX\IconItem>
+				<@Scale :: "100">
+				<@ShowIcons :: "True">
+				<@FontSize :: "14">
+				<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+				<@Position :: "">
+					<@$Is :: @UX\Position>
+					<@X :: "437.20000000000005">
+					<@Y :: "157.64">
+				<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Model>
+				<@BackgroundColor :: "VeryVeryVeryLightCyan">
+					<@$Is :: @UX\Color>
+					<@Red :: "237">
+					<@Green :: "255">
+					<@Blue :: "255">
+					<@Opacity :: "255">
+				<@BaseEdge :: "">
+					<@$Is :: @Edge>
+					<@From :: @OnlineRetail>
+					<@Meta :: @Structure\Model>
+					<@To :: @OnlineRetail\OnlineRetailModel>
+			<@Item :: "">
+				<@$Is :: @UX\IconItem>
+				<@Scale :: "100">
+				<@ShowIcons :: "True">
+				<@FontSize :: "14">
+				<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+				<@Position :: "">
+					<@$Is :: @UX\Position>
+					<@X :: "690.8000000000001">
+					<@Y :: "157.64">
+				<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Component>
+				<@BackgroundColor :: "VeryVeryVeryLightCyan">
+					<@$Is :: @UX\Color>
+					<@Red :: "237">
+					<@Green :: "255">
+					<@Blue :: "255">
+					<@Opacity :: "255">
+				<@BaseEdge :: "">
+					<@$Is :: @Edge>
+					<@From :: @OnlineRetail>
+					<@Meta :: @Structure\Component>
+					<@To :: @OnlineRetail\BackendService>
+				<@Decorator :: "">
+					<@$Is :: @UX\LineDecorator>
+					<@Scale :: "100">
+					<@BaseEdge :: "">
+						<@Edge\From :: @OnlineRetail\BackendService>
+						<@Edge\Meta :: @Structure\StaticComponent\ReadWrite>
+						<@Edge\To :: @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB>
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\UniversalDecorators\'Edge - FromToFilledTriangle'>
+					<@StartAnchor :: @UX\LineEndEnum\FilledTriangle>
+					<@EndAnchor :: @UX\LineEndEnum\FilledTriangle>
+					<@ToItem :: @OnlineRetail\OnlineRetail\Item:<<"3">>>
+			<@Item :: "">
+				<@$Is :: @UX\IconItem>
+				<@Scale :: "100">
+				<@ShowIcons :: "True">
+				<@FontSize :: "14">
+				<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+				<@Position :: "">
+					<@$Is :: @UX\Position>
+					<@X :: "577.7">
+					<@Y :: "363.24">
+				<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Database>
+				<@BackgroundColor :: "VeryVeryVeryLightCyan">
+					<@$Is :: @UX\Color>
+					<@Red :: "237">
+					<@Green :: "255">
+					<@Blue :: "255">
+					<@Opacity :: "255">
+				<@BaseEdge :: "">
+					<@$Is :: @Edge>
+					<@From :: @Start:\Examples\'OnlineRetailDB.m0t'\$Store:>
+					<@Meta :: @Structure\Database>
+					<@To :: @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB>
+				<@Decorator :: "">
+					<@$Is :: @UX\LineDecorator>
+					<@Scale :: "100">
+					<@BaseEdge :: "">
+						<@Edge\From :: @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB>
+						<@Edge\Meta :: @Structure\Data\Model>
+						<@Edge\To :: @OnlineRetail\OnlineRetailModel>
+					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\UniversalDecorators\'Edge - ToArrow'>
+					<@EndAnchor :: @UX\LineEndEnum\Arrow>
+					<@ToItem :: @OnlineRetail\OnlineRetail\Item:<<"1">>>
