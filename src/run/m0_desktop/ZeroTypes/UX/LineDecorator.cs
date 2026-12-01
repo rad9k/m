@@ -467,7 +467,8 @@ namespace m0.ZeroTypes.UX
             IEdge baseEdge = BaseEdge;
 
             if (baseEdge == null ||
-                baseEdge.Meta == null)
+                baseEdge.Meta == null ||
+                baseEdge.To == null)
             {
                 return string.Empty;
             }
