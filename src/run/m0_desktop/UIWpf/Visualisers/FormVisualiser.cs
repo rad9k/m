@@ -442,7 +442,15 @@ namespace m0.UIWpf.Visualisers
             // DO NOT WANT CONTEXTMENU HERE
         }
 
-        public void SelectedVerticesUpdated() { }
+        public void SelectedVerticesUpdated()
+        {
+            if (suppressNestedSelectedEdgesChange)
+                return;
+
+            ReloadOwnSelectedEdgesFromVertex();
+            RefreshSelectedControlsVisualState();
+            NotifySelectedEdgesChanged();
+        }
 
         private IEdge GetKeyboardHighlightBaseEdgeForControl(IVertex meta, bool isSet)
         {

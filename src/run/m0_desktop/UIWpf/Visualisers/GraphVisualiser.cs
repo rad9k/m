@@ -387,10 +387,7 @@ namespace m0.UIWpf.Visualisers
         readonly HashSet<FrameworkElement> miniatureItemEventSubscriptions =
             new HashSet<FrameworkElement>();
 
-        // Last automatic layout. Null keeps the circle placement from AddCircle.
-        RepositionAlgorithmEnum? lastRepositionAlgorithm;
-
-        static string[] _MetaTriggeringUpdateVertex = new string[] { "VisualiserCircleSize", "NumberOfCircles", "ShowOutEdges", "ShowInEdges", "ShowFromToChangedVertex", "FastMode", "MetaLabels", "AnimateEdges", "ShowIcons" };
+        static string[] _MetaTriggeringUpdateVertex = new string[] { "VisualiserCircleSize", "NumberOfCircles", "Reposition", "ShowOutEdges", "ShowInEdges", "ShowFromToChangedVertex", "FastMode", "MetaLabels", "AnimateEdges", "ShowIcons" };
         public string[] MetaTriggeringUpdateVertex { get { return _MetaTriggeringUpdateVertex; } }
 
         static string[] _MetaTriggeringUpdateView = new string[] { "HasMiniatures" };
@@ -799,14 +796,12 @@ namespace m0.UIWpf.Visualisers
             AddCircle(0,null);
             UpdateLayout();
 
-            if (lastRepositionAlgorithm.HasValue)
-            {
-                MinusZero.Instance.Log(1, "GraphVisualiser.PaintGraph",
-                    "reapply " + lastRepositionAlgorithm.Value
-                    + " spacing=" + GetVertexSpacing()
-                    + " spacingScale=" + GetVertexSpacingScale().ToString("F2"));
-                RepositionGraph(lastRepositionAlgorithm.Value);
-            }
+            RepositionAlgorithmEnum reposition = RepositionAlgorithmEnumHelper.GetEnum(Vertex.Get(false, "Reposition:"));
+            MinusZero.Instance.Log(1, "GraphVisualiser.PaintGraph",
+                "reposition " + reposition
+                + " spacing=" + GetVertexSpacing()
+                + " spacingScale=" + GetVertexSpacingScale().ToString("F2"));
+            RepositionGraph(reposition);
 
             ExpandCanvasToContentBounds();
             EnsureCanvasCoversViewport();
@@ -1034,6 +1029,7 @@ namespace m0.UIWpf.Visualisers
             Vertex.Get(false, "Scale:").Value = 100;
             Vertex.Get(false, "VisualiserCircleSize:").Value = 200;
             Vertex.Get(false, "NumberOfCircles:").Value = 2;
+            Vertex.Get(false, "Reposition:").Value = "Radial";
             Vertex.Get(false, "FastMode:").Value = "True";
             Vertex.Get(false, "MetaLabels:").Value = "True";
             Vertex.Get(false, "ShowOutEdges:").Value = "True";
@@ -2276,34 +2272,8 @@ namespace m0.UIWpf.Visualisers
 
         // REPOSITION
 
-        public static INoInEdgeInOutVertexVertex Reposition(IExecution exe)
-        {
-            INoInEdgeInOutVertexVertex stack = exe.Stack;
-
-            IVertex AlgorithmVertex = GraphUtil.GetQueryOutFirst(stack, "Algorithm", null);
-
-            RepositionAlgorithmEnum Reposition = RepositionAlgorithmEnumHelper.GetEnum(AlgorithmVertex);
-
-            IVertex visualiserVertex = GraphUtil.GetQueryOutFirst(stack, "this", null);
-
-            GraphVisualiser visualiser = (GraphVisualiser)VisualisersList.GetVisualiser(visualiserVertex);
-
-            if (visualiser == null)
-            {
-                UserInteractionUtil.ShowException("GraphVisualiser", "GraphVisualiser instance not found for baseVertex", ExceptionLevelEnum.Error);
-                
-                return stack;
-            }
-
-            visualiser.Dispatcher.Invoke(() => visualiser.RepositionGraph(Reposition));
-
-            return stack;
-        }
-
         public void RepositionGraph(RepositionAlgorithmEnum algorithm)
         {
-            lastRepositionAlgorithm = algorithm;
-
             if (DisplayedVerticesUIElements == null || DisplayedVerticesUIElements.Count == 0)
                 return;
 

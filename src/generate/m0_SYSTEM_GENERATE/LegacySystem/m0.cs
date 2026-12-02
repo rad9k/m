@@ -4685,7 +4685,7 @@ namespace m0
                 "Class:Table{Attribute:ToShowEdgesMeta{$MinCardinality:0,$MaxCardinality:1},Attribute:ExpertMode{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:False},Attribute:IsAllVisualisersEdit{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:False},Attribute:ShowHeader{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Association:GridStyle{$MinCardinality:1,$MaxCardinality:1},Attribute:AlternatingRows{$MinCardinality:1,$MaxCardinality:1}}," +
                 "Class:TableFast{Attribute:ToShowEdgesMeta{$MinCardinality:0,$MaxCardinality:1},Attribute:IsAllVisualisersEdit{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:False},Attribute:ShowHeader{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Association:GridStyle{$MinCardinality:1,$MaxCardinality:1},Attribute:AlternatingRows{$MinCardinality:1,$MaxCardinality:1}}," +
                 "Class:Tree{Attribute:ShowIcons{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True}}," +
-                "Class:Graph{Attribute:VisualiserCircleSize{$MinCardinality:1,$MaxCardinality:1},Attribute:NumberOfCircles{$MinCardinality:1,$MaxCardinality:1,$UpdateAfterInteractionEnd:},Attribute:ShowOutEdges{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:ShowInEdges{$MinCardinality:1,$MaxCardinality:1},Attribute:FastMode{$MinCardinality:1,$MaxCardinality:1},Attribute:MetaLabels{$MinCardinality:1,$MaxCardinality:1},Attribute:AnimateEdges{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:False},Attribute:ShowIcons{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:HasMiniatures{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True}}," +
+                "Class:Graph{Attribute:VisualiserCircleSize{$MinCardinality:1,$MaxCardinality:1},Attribute:NumberOfCircles{$MinCardinality:1,$MaxCardinality:1,$UpdateAfterInteractionEnd:},Attribute:Reposition{$MinCardinality:1,$MaxCardinality:1},Attribute:ShowOutEdges{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:ShowInEdges{$MinCardinality:1,$MaxCardinality:1},Attribute:FastMode{$MinCardinality:1,$MaxCardinality:1},Attribute:MetaLabels{$MinCardinality:1,$MaxCardinality:1},Attribute:AnimateEdges{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:False},Attribute:ShowIcons{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:HasMiniatures{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True}}," +
                 "Class:Graph3D{Attribute:EdgeLength{$MinCardinality:1,$MaxCardinality:1},Attribute:SphereSize{$MinCardinality:1,$MaxCardinality:1,MinValue:4,MaxValue:150,$DefaultValue:24},Attribute:LabelSize{$MinCardinality:1,$MaxCardinality:1},Attribute:ShowOutEdges{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:ShowInEdges{$MinCardinality:1,$MaxCardinality:1},Attribute:MetaLabels{$MinCardinality:1,$MaxCardinality:1},Attribute:ShowLabels3D{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:NumberOfCircles{$MinCardinality:1,$MaxCardinality:1,$UpdateAfterInteractionEnd:},Attribute:MaxVertices3D{$MinCardinality:1,$MaxCardinality:1,$UpdateAfterInteractionEnd:,MinValue:10,MaxValue:1000,$DefaultValue:250},Attribute:LayoutMode3D{$MinCardinality:1,$MaxCardinality:1},Attribute:IconsOnVertexes{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:IconsOnLabels{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True},Attribute:TransitionStyle{$MinCardinality:1,$MaxCardinality:1},Attribute:TransitionDurationMs{$MinCardinality:1,$MaxCardinality:1,MinValue:50,MaxValue:3000,$DefaultValue:1000},Attribute:AnimateEdges{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:True}}," +
                 "Class:Class,Class:String,Class:StringView,Class:Vertex,Class:Edge,Class:Integer,Class:Decimal,Class:Float,Class:Boolean,Class:ListAndEnum,Class:Debug," +
                 "Class:Wrap," +
@@ -4836,6 +4836,8 @@ namespace m0
             sm.Get(false, @"Visualiser\Graph\NumberOfCircles").AddEdge(sm.Get(false, @"?$EdgeTarget"), sm.Get(false, @"ZeroTypes\Integer"));
             sm.Get(false, @"Visualiser\Graph\NumberOfCircles").AddVertex(sm.Get(false, @"?MinValue"), 1);
             sm.Get(false, @"Visualiser\Graph\NumberOfCircles").AddVertex(sm.Get(false, @"?MaxValue"), 10);
+            sm.Get(false, @"Visualiser\Graph\Reposition").AddEdge(sm.Get(false, @"?$EdgeTarget"), sm.Get(false, @"Visualiser\RepositionAlgorithmEnum"));
+            sm.Get(false, @"Visualiser\Graph\Reposition").AddEdge(sm.Get(false, @"?$DefaultValue"), sm.Get(false, @"Visualiser\RepositionAlgorithmEnum\Radial"));
             sm.Get(false, @"Visualiser\Graph\ShowOutEdges").AddEdge(sm.Get(false, @"?$EdgeTarget"), sm.Get(false, @"ZeroTypes\Boolean"));
             sm.Get(false, @"Visualiser\Graph\ShowInEdges").AddEdge(sm.Get(false, @"?$EdgeTarget"), sm.Get(false, @"ZeroTypes\Boolean"));
             sm.Get(false, @"Visualiser\Graph\FastMode").AddEdge(sm.Get(false, @"?$EdgeTarget"), sm.Get(false, @"ZeroTypes\Boolean"));
@@ -5077,6 +5079,7 @@ namespace m0
 
             IVertex Graph_layout_section = sm.Get(false, @"Visualiser\Graph\VisualiserCircleSize").AddVertex(sm.Get(false, @"?$Section"), "Layout");
             sm.Get(false, @"Visualiser\Graph\NumberOfCircles").AddEdge(sm.Get(false, @"?$Section"), Graph_layout_section);
+            sm.Get(false, @"Visualiser\Graph\Reposition").AddEdge(sm.Get(false, @"?$Section"), Graph_layout_section);
             sm.Get(false, @"Visualiser\Graph\MetaLabels").AddVertex(sm.Get(false, @"?$Section"), "Display");
             IVertex Display_section = sm.Get(false, @"Visualiser\Graph\ShowOutEdges").AddVertex(sm.Get(false, @"?$Section"), "Edges");
             sm.Get(false, @"Visualiser\Graph\ShowInEdges").AddEdge(sm.Get(false, @"?$Section"), Display_section);
@@ -5162,17 +5165,12 @@ namespace m0
 
         void CreateSystemMetaVisualiser_Additional()
         {
-            string GraphVisualiserTypeString = "m0.UIWpf.Visualisers.GraphVisualiser, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null";
             string UXVisualiserTypeString = "m0.UIWpf.UX.UXVisualiser, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null";
 
             IVertex sm = Root.Get(false, @"System\Meta");
 
-            IVertex Graph = sm.Get(false, @"Visualiser\Graph");
             IVertex RepositionAlgorithmEnum = sm.Get(false, @"Visualiser\RepositionAlgorithmEnum");
 
-            IVertex Graph_Reposition = AddMethod(Graph, "Reposition", GraphVisualiserTypeString, "Reposition", null, new TypeName[] { new TypeName("Algorithm", RepositionAlgorithmEnum, 1, 1) 
-                /*,new TypeName("Spacing", "Integer", 1,1,10,200,30)*/});
-         
             IVertex UXContainer = sm.Get(false, @"ZeroTypes\UX\UXContainer");
             IVertex UXContainer_Reposition = AddMethod(UXContainer, "Reposition", UXVisualiserTypeString, "Reposition", null, new TypeName[] { new TypeName("Algorithm", RepositionAlgorithmEnum, 1, 1) });
         }

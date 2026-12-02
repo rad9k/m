@@ -9,6 +9,148 @@
              d:DesignWidth="800"
              Background="{StaticResource 0BackgroundBrush}"
              Foreground="{StaticResource 0ForegroundBrush}">
+    <UserControl.Resources>
+        <Style x:Key="ResultSectionBorderStyle" TargetType="{x:Type Border}">
+            <Setter Property="BorderBrush" Value="{StaticResource 0VeryVeryLightForegroundBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource 0BackgroundBrush}"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+
+        <Style x:Key="ResultExpanderHeaderTextStyle" TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground" Value="{StaticResource 0ForegroundBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="18,0,3,0"/>
+            <Setter Property="LayoutTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="0.6" ScaleY="0.6"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ResultVisualiserSelectorStyle" TargetType="{x:Type ComboBox}">
+            <Setter Property="MinWidth" Value="250"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="DisplayMemberPath" Value="Value"/>
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="LayoutTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="0.6" ScaleY="0.6"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <ControlTemplate x:Key="QueryDialogExpanderButtonTemplate" TargetType="{x:Type ToggleButton}">
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    Padding="{TemplateBinding Padding}">
+                <Grid>
+                    <Rectangle Fill="Transparent"/>
+                    <Ellipse x:Name="Circle"
+                        Stroke="DarkGray"
+                        Width="10"
+                        Height="10"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"/>
+                    <Path x:Name="Arrow"
+                        Data="M 1,1.5 L 4.5,5 8,1.5"
+                        Stroke="#FF666666"
+                        StrokeThickness="2"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        RenderTransformOrigin="0.5,0.5">
+                        <Path.RenderTransform>
+                            <RotateTransform Angle="0"/>
+                        </Path.RenderTransform>
+                    </Path>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Arrow"
+                                    Storyboard.TargetProperty="(Path.RenderTransform).(RotateTransform.Angle)"
+                                    To="180"
+                                    Duration="0:0:0.2"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Arrow"
+                                    Storyboard.TargetProperty="(Path.RenderTransform).(RotateTransform.Angle)"
+                                    To="0"
+                                    Duration="0:0:0.2"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="true">
+                    <Setter Property="Stroke" Value="#FF3C7FB1" TargetName="Circle"/>
+                    <Setter Property="Stroke" Value="#222" TargetName="Arrow"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="true">
+                    <Setter Property="Stroke" Value="#FF526C7B" TargetName="Circle"/>
+                    <Setter Property="StrokeThickness" Value="1.5" TargetName="Circle"/>
+                    <Setter Property="Stroke" Value="#FF003366" TargetName="Arrow"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="QueryDialogHorizontalExpanderTemplate" TargetType="{x:Type Expander}">
+            <Grid ClipToBounds="True">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <ToggleButton x:Name="ExpanderButton"
+                    Grid.Row="0"
+                    HorizontalAlignment="Left"
+                    Margin="-3,0,0,0"
+                    Template="{StaticResource QueryDialogExpanderButtonTemplate}"
+                    IsChecked="{Binding Path=IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"
+                    OverridesDefaultStyle="True"
+                    Padding="1.5,0"/>
+                <ContentPresenter x:Name="ExpanderContent"
+                    Grid.Row="1"
+                    ContentSource="Content"
+                    ClipToBounds="True">
+                    <ContentPresenter.LayoutTransform>
+                        <ScaleTransform ScaleY="0"/>
+                    </ContentPresenter.LayoutTransform>
+                </ContentPresenter>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsExpanded" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="ExpanderContent"
+                                    Storyboard.TargetProperty="(ContentPresenter.LayoutTransform).(ScaleTransform.ScaleY)"
+                                    To="1"
+                                    Duration="0:0:0.2"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="ExpanderContent"
+                                    Storyboard.TargetProperty="(ContentPresenter.LayoutTransform).(ScaleTransform.ScaleY)"
+                                    To="0"
+                                    Duration="0:0:0.2"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -44,8 +186,13 @@
                     Copy Query to User Queries
                 </Button>
                 <Button Click="Select_Click"
+                        Margin="0,0,8,0"
                         Padding="10,4">
                     Select All (from Results)
+                </Button>
+                <Button Click="Unselect_Click"
+                        Padding="10,4">
+                    Unselect All
                 </Button>
             </StackPanel>
         </Grid>
@@ -62,7 +209,44 @@
                     x:Name="BottomTabs">
             <TabItem x:Name="ResoultTab"
                      Header="Result">
-                <visualisers:TreeVisualiser x:Name="Resoult" />
+                <Grid ClipToBounds="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0"
+                          ClipToBounds="True"
+                          Margin="0,0,0,3">
+                        <Expander x:Name="ResultVisualiserExpander"
+                                  IsExpanded="False"
+                                  Template="{StaticResource QueryDialogHorizontalExpanderTemplate}">
+                            <Border Style="{StaticResource ResultSectionBorderStyle}"
+                                    MinHeight="32"
+                                    Margin="0,4,0,0"
+                                    HorizontalAlignment="Stretch">
+                                <ContentControl x:Name="ResultWrapVisualiserHost"
+                                                HorizontalAlignment="Left"
+                                                ClipToBounds="True"/>
+                            </Border>
+                        </Expander>
+                        <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Top"
+                                    Panel.ZIndex="1">
+                            <TextBlock Style="{StaticResource ResultExpanderHeaderTextStyle}"
+                                       Text="Visualiser"/>
+                            <ComboBox x:Name="ResultVisualiserSelector"
+                                      Style="{StaticResource ResultVisualiserSelectorStyle}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <ContentControl x:Name="ResultVisualiserHost"
+                                    Grid.Row="1"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    ClipToBounds="True"
+                                    SizeChanged="ResultVisualiserHost_SizeChanged"/>
+                </Grid>
             </TabItem>
             <TabItem x:Name="QueriesTab"
                      Header="User Queries">
