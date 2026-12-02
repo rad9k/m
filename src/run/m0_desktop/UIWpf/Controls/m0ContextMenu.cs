@@ -30,9 +30,47 @@ namespace m0.UIWpf.Controls
         {
             root = MinusZero.Instance.Root;
 
-            PlatformClassOfVisualiserMenuHasBeenOpenedOn = pc;                        
+            PlatformClassOfVisualiserMenuHasBeenOpenedOn = pc;
+
+            FrameworkElement owner = pc as FrameworkElement;
+
+            if (owner != null)
+                owner.ContextMenuOpening += OwnerContextMenuOpening;
 
             this.Opened += m0ContextMenu_Opened;
+        }
+
+        // Cancel before the popup exists. Clearing Items and setting IsOpen in Opened
+        // leaves an empty menu on screen.
+        private void OwnerContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            if (e.Handled)
+                return;
+
+            if (!(PlatformClassOfVisualiserMenuHasBeenOpenedOn is IHasLocalizableEdges))
+                return;
+
+            if (!(PlatformClassOfVisualiserMenuHasBeenOpenedOn is IInputElement))
+                return;
+
+            if (TryGetEdgeVertexUnderPointer(out _) == false)
+                e.Handled = true;
+        }
+
+        private bool TryGetEdgeVertexUnderPointer(out IVertex edgeVertex)
+        {
+            edgeVertex = null;
+
+            IHasLocalizableEdges localizableEdges = PlatformClassOfVisualiserMenuHasBeenOpenedOn as IHasLocalizableEdges;
+            IInputElement inputElement = PlatformClassOfVisualiserMenuHasBeenOpenedOn as IInputElement;
+
+            if (localizableEdges == null || inputElement == null)
+                return false;
+
+            Point pointerPosition = Mouse.GetPosition(inputElement);
+            edgeVertex = localizableEdges.GetEdgeByPoint(pointerPosition);
+
+            return edgeVertex != null;
         }
 
         void AddStandardMenuItems()
@@ -76,19 +114,12 @@ namespace m0.UIWpf.Controls
 
             if (PlatformClassOfVisualiserMenuHasBeenOpenedOn is IHasLocalizableEdges && PlatformClassOfVisualiserMenuHasBeenOpenedOn is IInputElement)
             {
-                Point p = Mouse.GetPosition((IInputElement)PlatformClassOfVisualiserMenuHasBeenOpenedOn);
-                EdgeVertex = ((IHasLocalizableEdges)PlatformClassOfVisualiserMenuHasBeenOpenedOn).GetEdgeByPoint(p);
+                if (TryGetEdgeVertexUnderPointer(out IVertex edgeVertex) == false)
+                    return;
+
+                EdgeVertex = edgeVertex;
 
                 this.Items.Clear();
-
-                if (EdgeVertex == null)
-                {
-                    DisableMenuItems();
-                    
-                    IsOpen = false;
-
-                    return;
-                }
 
                 //EnableMenuItems();                
 

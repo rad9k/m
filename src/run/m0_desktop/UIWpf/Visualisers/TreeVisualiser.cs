@@ -947,6 +947,12 @@ namespace m0.UIWpf.Visualisers
         private bool pendingWasInSelectionAtMouseDown;
         private bool suppressNextMouseUpSelection;
 
+        // Edge of the row under the pointer while the context menu is opening or open.
+        // GetEdgeByPoint otherwise matches only the header box of containers still
+        // registered for virtualization. Cleared when opening is cancelled or the menu
+        // closes, so drag-and-drop keeps the header hit test.
+        private IVertex contextMenuEdgeVertex;
+
         public TreeVisualiser() : this(null, null, false) { }
 
 
@@ -1499,6 +1505,84 @@ namespace m0.UIWpf.Visualisers
         public void OnLoad(object sender, RoutedEventArgs e)
         {
             VisualiserHelper.AddContextMenu();
+            AttachContextMenuClosedHandler();
+        }
+
+        protected override void OnContextMenuOpening(ContextMenuEventArgs e)
+        {
+            contextMenuEdgeVertex = CreateContextMenuEdgeVertex(e.OriginalSource);
+
+            base.OnContextMenuOpening(e);
+
+            if (e.Handled || ContextMenu == null)
+                ClearContextMenuEdgeVertex();
+        }
+
+        private void AttachContextMenuClosedHandler()
+        {
+            if (ContextMenu == null)
+                return;
+
+            ContextMenu.Closed -= ContextMenuClosed;
+            ContextMenu.Closed += ContextMenuClosed;
+
+            // After m0ContextMenu, which subscribes when the menu is created above.
+            ContextMenuOpening -= ContextMenuOpeningCompleted;
+            ContextMenuOpening += ContextMenuOpeningCompleted;
+        }
+
+        private void ContextMenuOpeningCompleted(object sender, ContextMenuEventArgs e)
+        {
+            if (e.Handled)
+                ClearContextMenuEdgeVertex();
+        }
+
+        private void ContextMenuClosed(object sender, RoutedEventArgs e)
+        {
+            ClearContextMenuEdgeVertex();
+        }
+
+        private void ClearContextMenuEdgeVertex()
+        {
+            contextMenuEdgeVertex = null;
+        }
+
+        private static IVertex CreateContextMenuEdgeVertex(object originalSource)
+        {
+            TreeVisualiserViewItem treeItem = FindTreeVisualiserViewItem(originalSource);
+
+            if (treeItem == null)
+                return null;
+
+            IEdge edge = treeItem.Node != null ? treeItem.Node.Edge : treeItem.Tag as IEdge;
+
+            if (edge == null)
+                return null;
+
+            IVertex edgeVertex = MinusZero.Instance.CreateTempVertex();
+            EdgeHelper.AddEdgeVertexEdges(edgeVertex, edge);
+
+            return edgeVertex;
+        }
+
+        private static TreeVisualiserViewItem FindTreeVisualiserViewItem(object source)
+        {
+            DependencyObject current = source as DependencyObject;
+
+            while (current != null)
+            {
+                TreeVisualiserViewItem treeItem = current as TreeVisualiserViewItem;
+
+                if (treeItem != null)
+                    return treeItem;
+
+                if (current is Visual)
+                    current = VisualTreeHelper.GetParent(current);
+                else
+                    current = LogicalTreeHelper.GetParent(current);
+            }
+
+            return null;
         }
 
         public void BaseEdgeToUpdated()
@@ -2440,6 +2524,13 @@ namespace m0.UIWpf.Visualisers
 
                 UnregisterRootTreeBaseListener();
 
+                if (ContextMenu != null)
+                    ContextMenu.Closed -= ContextMenuClosed;
+
+                ContextMenuOpening -= ContextMenuOpeningCompleted;
+
+                ClearContextMenuEdgeVertex();
+
                 VisualiserHelper.Dispose();
 
                 if (UseDataVirtualization)
@@ -2453,6 +2544,9 @@ namespace m0.UIWpf.Visualisers
 
         public IVertex GetEdgeByPoint(Point p)
         {
+            if (contextMenuEdgeVertex != null)
+                return contextMenuEdgeVertex;
+
             vertexByLocationToReturn = null;
 
             if (UseDataVirtualization)
