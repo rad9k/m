@@ -1,6 +1,7 @@
 System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 "resttest"
 	import @System\Lib\Net\Rest direct meta
+	import @System\Lib\Std direct meta
 	
 	class "produkt"
 		attribute "nazwa" @String
@@ -20,25 +21,14 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 		:Temp +< "kupa" :: (a + b)
 		return a + b
 		
-	function "dodaj2" @Integer()
+	function "test" @String()
 		<@Endpoint :: @$Empty>
-		return a + b
-		
-	function "dodaj3" @Integer(@Integer "a", @Integer "b", @String "c", @Fload "d")
-		<@Endpoint :: @$Empty>
-		return a + b
-		
-	function "dodaj4" @Integer(@Integer "a", @pan "p")
-		<@Endpoint :: @$Empty>
-		return a + b
-		
-	function "dodaj5" @Integer(@Integer "a")
-		<@Endpoint :: @$Empty>
-		return a + b
+		@@dodaj["1","2"]
+		return "witam"
 		
 	function "lacz" @String(@String "str1", @String "str2")
-		<@Endpoint :: @$Empty>
-		return "kupka"
+		<@Endpoint :: @$Empty>		
+		return @@Concatenate[str1,str2]
 		
 	function "ProcessUser" @User(@pan "input")
 		<@Endpoint :: @$Empty>
