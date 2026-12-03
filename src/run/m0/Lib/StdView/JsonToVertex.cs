@@ -210,19 +210,21 @@ namespace m0.Lib.StdView
             /// Gets the class type for a root-level JSON property from $JsonRootDefinition.
             /// Looks for InputParameter with matching name and returns its $EdgeTarget.
             /// </summary>
-            private IVertex GetTypeFromJsonRootDefinition(string propertyName)
+            public IVertex TryGetRootInputParameter(string propertyName)
             {
-                if (jsonRootDefinitionVertex == null)
+                if (jsonRootDefinitionVertex == null || propertyName == null)
                     return null;
 
-                // Find InputParameter with matching name
-                IVertex inputParameter = GraphUtil.GetQueryOutFirst(jsonRootDefinitionVertex, "InputParameter", propertyName);
+                return GraphUtil.GetQueryOutFirst(jsonRootDefinitionVertex, "InputParameter", propertyName);
+            }
+
+            private IVertex GetTypeFromJsonRootDefinition(string propertyName)
+            {
+                IVertex inputParameter = TryGetRootInputParameter(propertyName);
                 if (inputParameter == null)
                     return null;
 
-                // Get the $EdgeTarget - this is the actual class type
-                IVertex edgeTarget = GraphUtil.GetQueryOutFirst(inputParameter, "$EdgeTarget", null);
-                return edgeTarget;
+                return GraphUtil.GetQueryOutFirst(inputParameter, "$EdgeTarget", null);
             }
 
             public void BuildSchema(JsonElement rootElement)
@@ -711,24 +713,74 @@ namespace m0.Lib.StdView
             foreach (JsonProperty property in obj.EnumerateObject())
             {
                 string propertyPath = path + "." + property.Name;
+                IVertex rootInputParameter = null;
+                if (path == "Root")
+                    rootInputParameter = context.TryGetRootInputParameter(property.Name);
 
                 if (property.Value.ValueKind == JsonValueKind.Object)
                 {
                     SchemaClass schemaClass = context.GetClassForPath(propertyPath);
                     if (schemaClass != null)
                     {
-                        IVertex objectVertex = parentVertex.AddVertex(schemaClass.ClassVertex, property.Name);
+                        IVertex objectVertex;
+                        if (rootInputParameter != null)
+                            objectVertex = parentVertex.AddVertex(rootInputParameter, "");
+                        else
+                            objectVertex = parentVertex.AddVertex(schemaClass.ClassVertex, property.Name);
+
                         objectVertex.AddEdge(MinusZero.Instance.Is, schemaClass.ClassVertex);
                         PopulateObjectData(property.Value, objectVertex, schemaClass, context);
                     }
                 }
                 else if (property.Value.ValueKind == JsonValueKind.Array)
                 {
-                    PopulateArrayDataDirectly(property.Value, parentVertex, context, propertyPath);
+                    if (rootInputParameter != null)
+                        PopulateRootInputParameterArray(property.Value, parentVertex, rootInputParameter, context, propertyPath);
+                    else
+                        PopulateArrayDataDirectly(property.Value, parentVertex, context, propertyPath);
                 }
                 else if (property.Value.ValueKind != JsonValueKind.Null)
                 {
-                    parentVertex.AddVertex(null, property.Name).AddVertex(null, TypeConverter.ConvertJsonElementToPrimitive(property.Value));
+                    object primitiveValue = TypeConverter.ConvertJsonElementToPrimitive(property.Value);
+                    if (rootInputParameter != null)
+                        parentVertex.AddVertex(rootInputParameter, primitiveValue);
+                    else
+                        parentVertex.AddVertex(null, property.Name).AddVertex(null, primitiveValue);
+                }
+            }
+        }
+
+        private static void PopulateRootInputParameterArray(
+            JsonElement arrayElement,
+            IVertex parentVertex,
+            IVertex inputParameter,
+            SchemaContext context,
+            string path)
+        {
+            if (arrayElement.ValueKind != JsonValueKind.Array)
+                return;
+
+            SchemaClass itemClass = context.GetClassForPath(path + ".Item");
+
+            foreach (JsonElement item in arrayElement.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.Null)
+                    continue;
+
+                if (item.ValueKind == JsonValueKind.Object && itemClass != null)
+                {
+                    IVertex objectVertex = parentVertex.AddVertex(inputParameter, "");
+                    objectVertex.AddEdge(MinusZero.Instance.Is, itemClass.ClassVertex);
+                    PopulateObjectData(item, objectVertex, itemClass, context);
+                }
+                else if (item.ValueKind == JsonValueKind.Array)
+                {
+                    IVertex nestedArrayVertex = parentVertex.AddVertex(inputParameter, "");
+                    PopulateArrayDataDirectly(item, nestedArrayVertex, context, path + ".Item");
+                }
+                else if (item.ValueKind != JsonValueKind.Object)
+                {
+                    parentVertex.AddVertex(inputParameter, TypeConverter.ConvertJsonElementToPrimitive(item));
                 }
             }
         }

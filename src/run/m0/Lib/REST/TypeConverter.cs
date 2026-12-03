@@ -56,8 +56,8 @@ namespace m0.Lib.REST
                 case JsonValueKind.String:
                     return value.GetString();
                 case JsonValueKind.Number:
-                    if (value.TryGetInt64(out long longValue))
-                        return longValue;
+                    if (value.TryGetInt32(out int intValue))
+                        return intValue;
                     return value.GetDouble();
                 case JsonValueKind.True:
                     return true;

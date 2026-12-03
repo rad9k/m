@@ -1,6 +1,8 @@
 using m0.Foundation;
 using m0.Graph;
 using m0.Lib.Net;
+using m0.Lib.REST;
+using m0.Lib.StdView;
 using m0.Store.FileSystem;
 using m0.User.Process.UX;
 using m0.ZeroCode;
@@ -9,7 +11,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace m0.Network.Server
@@ -186,30 +187,59 @@ namespace m0.Network.Server
 
             InputJsonVertex.AddEdge(JsonToVertex_meta, InputMVEGRootVertex);
 
-            foreach (IEdge parameterEdge in InputMVEGRootVertex)
+            IList<IEdge> formalParameters = GraphUtil.GetQueryOut(functionVertex, "InputParameter", null);
+
+            foreach (IEdge parameterEdge in InputMVEGRootVertex.OutEdgesRaw)
             {
-                string parameterName = GraphUtil.GetStringValue(parameterEdge.To);
+                if (!IsFormalInputParameter(formalParameters, parameterEdge.Meta))
+                    continue;
 
-                IVertex functionParameter = GraphUtil.GetQueryOutFirst(functionVertex, "InputParameter", parameterName);
-
-                if (functionParameter != null)
-                    parametersStack.AddEdge(functionParameter, parameterEdge.To);                                    
+                parametersStack.AddEdge(parameterEdge.Meta, parameterEdge.To);
             }
 
             //
 
             IVertex returnStack = ZeroCodeExecutonUtil.FuncionCall(functionVertex, parametersStack);
 
+            return SerializeReturnValue(functionVertex, returnStack);
+        }
+
+        private static bool IsFormalInputParameter(IList<IEdge> formalParameters, IVertex metaVertex)
+        {
+            if (metaVertex == null || formalParameters == null)
+                return false;
+
+            foreach (IEdge formalParameterEdge in formalParameters)
+            {
+                if (formalParameterEdge.To == metaVertex)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static string SerializeReturnValue(IVertex functionVertex, IVertex returnStack)
+        {
+            IList<IEdge> returnEdges = new List<IEdge>();
+            foreach (IEdge returnEdge in returnStack)
+            {
+                if (returnEdge.To != null)
+                    returnEdges.Add(returnEdge);
+            }
+
+            IVertex outputType = GraphUtil.GetQueryOutFirst(functionVertex, "Output", null);
+            bool outputIsPrimitive = outputType == null ||
+                TypeConverter.IsPrimitiveType(GraphUtil.GetStringValue(outputType));
+
+            if (!outputIsPrimitive && returnEdges.Count == 1)
+                return VertexToJson.VertexToJson_Process(returnEdges[0].To);
+
             IVertex returnVertex = MinusZero.Instance.CreateTempVertex();
+            foreach (IEdge returnEdge in returnEdges)
+                returnVertex.AddEdge(null, returnEdge.To);
 
-            foreach (IEdge e in returnStack)
-                returnVertex.AddEdge(null, e.To);
-
-            IVertex return_Json = returnVertex.AddVertex(VertexToJson_meta, "");
-
-
-  
-            return GraphUtil.GetStringValue(return_Json);
+            IVertex returnJsonVertex = returnVertex.AddVertex(VertexToJson_meta, "");
+            return GraphUtil.GetStringValue(returnJsonVertex);
         }
     }
 }

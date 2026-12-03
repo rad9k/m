@@ -1016,6 +1016,15 @@ namespace m0.Graph
                 return;
             }
 
+            if (Vertex.Value is long longValue)
+            {
+                if (longValue >= int.MinValue && longValue <= int.MaxValue)
+                    number = (int)longValue;
+                else
+                    number = (double)longValue;
+                return;
+            }
+
             if (Vertex.Value is double)
             {
                 number = Vertex.Value;
