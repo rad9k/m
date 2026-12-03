@@ -2294,8 +2294,9 @@ namespace m0.UIWpf.Visualisers
                 default:                               ApplyRadialLayout(wrappers);      break;
             }
 
-            // Post-process (6): rectangle overlap removal - applied for every algorithm
-            ApplyOverlapRemoval(wrappers);
+            // Overlap removal pushes labels off a tight ring. Radial keeps circleSize * level.
+            if (algorithm != RepositionAlgorithmEnum.Radial)
+                ApplyOverlapRemoval(wrappers);
 
             UpdateAllLines();
             ExpandCanvasToContentBounds();
@@ -2489,26 +2490,11 @@ namespace m0.UIWpf.Visualisers
             double cx = GetCanvasWidth() / 2;
             double cy = GetCanvasHeight() / 2;
 
-            // Group by level and pre-compute per-level max half-height so we can keep
-            // adjacent rings from crashing into each other.
             List<IGrouping<int, KeyValuePair<SimpleVisualiserWrapper, int>>> byLevel =
                 level.GroupBy(kv => kv.Value).OrderBy(g => g.Key).ToList();
 
-            Dictionary<int, double> maxHalfHeightAtLevel = new Dictionary<int, double>();
-            foreach (IGrouping<int, KeyValuePair<SimpleVisualiserWrapper, int>> g in byLevel)
-            {
-                double mh = 0;
-                foreach (KeyValuePair<SimpleVisualiserWrapper, int> kv in g)
-                    if (kv.Key.ActualHeight / 2 > mh) mh = kv.Key.ActualHeight / 2;
-                maxHalfHeightAtLevel[g.Key] = mh;
-            }
-
-            double previousRadius = 0;
-            double previousHalfHeight = 0;
-
             double spacingScale = GetVertexSpacingScale();
             double angularPadding = 15 * spacingScale;
-            double ringPadding = 20 * spacingScale;
 
             foreach (IGrouping<int, KeyValuePair<SimpleVisualiserWrapper, int>> g in byLevel)
             {
@@ -2518,21 +2504,15 @@ namespace m0.UIWpf.Visualisers
                 if (lvl == 0)
                 {
                     foreach (SimpleVisualiserWrapper w in atLevel) SetWrapperCenter(w, cx, cy);
-                    previousRadius = 0;
-                    previousHalfHeight = maxHalfHeightAtLevel[lvl];
                     continue;
                 }
 
-                // Slice weight uses the width, because the tangential direction on the
-                // ring is dominated by width; height is handled by radial spacing below.
+                // Slice weight uses the width so wider labels take a larger angle.
+                // Ring radius stays circleSize * level.
                 double totalWeight = atLevel.Sum(w => w.ActualWidth + angularPadding);
                 if (totalWeight <= 0) totalWeight = atLevel.Count;
 
-                // Minimum radius so all rectangles fit around the ring without angular overlap.
-                double radiusFromNodes = totalWeight / (2 * Math.PI);
-                // Minimum radius so this ring does not collide with previous ring radially.
-                double radiusFromPrevious = previousRadius + previousHalfHeight + maxHalfHeightAtLevel[lvl] + ringPadding;
-                double radius = Math.Max(Math.Max(circleSize * lvl, radiusFromNodes), radiusFromPrevious);
+                double radius = circleSize * lvl;
 
                 double angleAccFraction = 0;
                 foreach (SimpleVisualiserWrapper w in atLevel)
@@ -2546,9 +2526,6 @@ namespace m0.UIWpf.Visualisers
                     SetWrapperCenter(w, x, y);
                     angleAccFraction += share;
                 }
-
-                previousRadius = radius;
-                previousHalfHeight = maxHalfHeightAtLevel[lvl];
             }
 
             sw.Stop();
