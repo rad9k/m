@@ -1,3 +1,4 @@
+using m0;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -20,8 +21,10 @@ namespace m0.UIWpf
     /// <summary>
     /// Application-wide interface scale. The main window binds its content to
     /// <see cref="Scale"/> and keeps the slider outside that transform.
-    /// Other windows receive the same scale from the implicit Window style.
-    /// Popups are separate windows, so they get their own transform.
+    /// An implicit Window style does not apply to Window subclasses, so dialog
+    /// windows receive the same scale from <see cref="OnWindowLoaded"/>.
+    /// Popups are separate windows. Their child is scaled unless an ancestor
+    /// in that popup window already carries this scale.
     /// </summary>
     public sealed class UiScale : INotifyPropertyChanged
     {
@@ -144,7 +147,13 @@ namespace m0.UIWpf
                 state.BaseHeight = window.Height;
 
             window.SetValue(WindowScaleStateProperty, state);
-            ApplyWindowSize(window, state);
+
+            SizeChangedEventHandler sizeChangedHandler = null;
+            sizeChangedHandler = (sizeSender, sizeArgs) =>
+            {
+                RememberUserWindowSize(window, state, sizeArgs);
+            };
+            window.SizeChanged += sizeChangedHandler;
 
             PropertyChangedEventHandler scaleChangedHandler = null;
             scaleChangedHandler = (scaleSender, args) =>
@@ -153,7 +162,28 @@ namespace m0.UIWpf
                     ApplyWindowSize(window, state);
             };
             Instance.PropertyChanged += scaleChangedHandler;
-            window.Closed += (closedSender, closedArgs) => Instance.PropertyChanged -= scaleChangedHandler;
+            window.Closed += (closedSender, closedArgs) =>
+            {
+                Instance.PropertyChanged -= scaleChangedHandler;
+                window.SizeChanged -= sizeChangedHandler;
+            };
+
+            ApplyWindowSize(window, state);
+        }
+
+        static void RememberUserWindowSize(Window window, WindowScaleState state, SizeChangedEventArgs sizeArgs)
+        {
+            if (state.Applying || window.WindowState != WindowState.Normal)
+                return;
+
+            double currentScale = Instance.Scale;
+            if (currentScale <= 0.01)
+                return;
+
+            if (state.AdjustWidth && sizeArgs.WidthChanged && !double.IsNaN(window.Width))
+                state.BaseWidth = window.Width / currentScale;
+            if (state.AdjustHeight && sizeArgs.HeightChanged && !double.IsNaN(window.Height))
+                state.BaseHeight = window.Height / currentScale;
         }
 
         static void ApplyWindowSize(Window window, WindowScaleState state)
@@ -198,10 +228,10 @@ namespace m0.UIWpf
             if (child == null)
                 return;
 
-            // A popup inside the scaled tree already receives that scale from WPF.
-            // Scaling the child again makes the popup too large, and WPF then
-            // slides it to the edge of the screen so that it stays visible.
-            if (PopupIsInsideScaledTree(popup))
+            // The Popup element lives in the owner tree, which may already be scaled.
+            // The child is drawn in a separate window and does not inherit that scale.
+            // An ancestor inside the popup window means this child is already scaled.
+            if (AncestorHasUiScaleLayoutTransform(child))
                 ClearManagedScaleTransform(child);
             else
                 EnsureScaleTransform(child);
@@ -210,32 +240,44 @@ namespace m0.UIWpf
                 popup.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => RepositionOpenPopup(popup)));
         }
 
-        static bool PopupIsInsideScaledTree(Popup popup)
+        static bool AncestorHasUiScaleLayoutTransform(FrameworkElement element)
         {
-            return VisualCarriesUiScale(popup);
+            DependencyObject current = VisualTreeHelper.GetParent(element);
+            while (current != null)
+            {
+                FrameworkElement ancestor = current as FrameworkElement;
+                if (ancestor != null && LayoutTransformMatchesUiScale(ancestor.LayoutTransform))
+                    return true;
+
+                current = VisualTreeHelper.GetParent(current);
+            }
+
+            return false;
         }
 
-        static bool VisualCarriesUiScale(Visual visual)
+        static bool LayoutTransformMatchesUiScale(Transform transform)
         {
-            if (visual == null)
+            if (transform == null || transform == Transform.Identity)
                 return false;
 
-            PresentationSource source = PresentationSource.FromVisual(visual);
-            if (source == null || source.RootVisual == null)
+            ScaleTransform scaleTransform = transform as ScaleTransform;
+            if (scaleTransform != null)
+            {
+                return Math.Abs(scaleTransform.ScaleX - Instance.Scale) < 0.05
+                    && Math.Abs(scaleTransform.ScaleY - Instance.Scale) < 0.05;
+            }
+
+            TransformGroup transformGroup = transform as TransformGroup;
+            if (transformGroup == null)
                 return false;
 
-            try
+            foreach (Transform childTransform in transformGroup.Children)
             {
-                GeneralTransform transform = visual.TransformToAncestor(source.RootVisual);
-                Point origin = transform.Transform(new Point(0, 0));
-                Point unit = transform.Transform(new Point(1, 0));
-                double scaleX = Math.Abs(unit.X - origin.X);
-                return Math.Abs(scaleX - Instance.Scale) < 0.05;
+                if (LayoutTransformMatchesUiScale(childTransform))
+                    return true;
             }
-            catch (InvalidOperationException)
-            {
-                return false;
-            }
+
+            return false;
         }
 
         static void ClearManagedScaleTransform(FrameworkElement element)
@@ -426,23 +468,50 @@ namespace m0.UIWpf
         static void OnWindowLoaded(object sender, RoutedEventArgs e)
         {
             Window window = sender as Window;
-            if (!IsDockSplitterPreview(window))
+            if (window == null)
                 return;
 
-            // AvalonDock already sizes this window in post-scale screen units.
-            // The implicit Window style would scale that size and the preview again.
-            if (window.GetValue(WindowScaleStateProperty) is WindowScaleState state)
+            if (IsDockSplitterPreview(window))
             {
-                if (state.AdjustWidth)
-                    window.Width = state.BaseWidth;
-                if (state.AdjustHeight)
-                    window.Height = state.BaseHeight;
-                state.AdjustWidth = false;
-                state.AdjustHeight = false;
+                // AvalonDock already sizes this window in post-scale screen units.
+                // Scaling that size and the preview again makes the drag line too thick.
+                if (window.GetValue(WindowScaleStateProperty) is WindowScaleState state)
+                {
+                    if (state.AdjustWidth)
+                        window.Width = state.BaseWidth;
+                    if (state.AdjustHeight)
+                        window.Height = state.BaseHeight;
+                    state.AdjustWidth = false;
+                    state.AdjustHeight = false;
+                }
+
+                window.Style = UnscaledWindowStyle;
+                MatchPreviewThicknessToScale(window);
+                return;
             }
 
-            window.Style = UnscaledWindowStyle;
-            MatchPreviewThicknessToScale(window);
+            ApplyScaleToDialogWindow(window);
+        }
+
+        static void ApplyScaleToDialogWindow(Window window)
+        {
+            // The main window sets its own style and scales the content under the caption.
+            if (window.ReadLocalValue(FrameworkElement.StyleProperty) != DependencyProperty.UnsetValue)
+                return;
+
+            // Drop-target overlay is positioned in screen pixels. Scaling it misses the dock.
+            if (window.GetType().Name == "OverlayWindow")
+                return;
+
+            if (GetTrackWindowSize(window))
+                return;
+
+            FrameworkElement content = window.Content as FrameworkElement;
+            if (content != null)
+                EnsureScaleTransform(content);
+
+            MinusZero.Instance.Log(1, "UiScale.OnWindowLoaded", window.GetType().FullName);
+            SetTrackWindowSize(window, true);
         }
 
         static bool IsDockSplitterPreview(Window window)

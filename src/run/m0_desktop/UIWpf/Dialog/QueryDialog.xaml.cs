@@ -18,7 +18,7 @@ namespace m0.UIWpf.Dialog
     /// <summary>
     /// Interaction logic for QueryDialog.xaml
     /// </summary>
-    public partial class QueryDialog : UserControl
+    public partial class QueryDialog : UserControl, IHasScrollViewer
     {
         private const string ResultVisualiserQuery = @"System\Meta\Visualiser\Class:{$Inherits:ShowesOutEdges,BaseEdgeTarget:Any}";
         private const string DefaultResultVisualiserClassQuery = @"System\Meta\Visualiser\Tree";
@@ -35,6 +35,11 @@ namespace m0.UIWpf.Dialog
         public override string ToString()
         {
             return "Query";
+        }
+
+        public ScrollViewer GetScrollViewer()
+        {
+            return ResultGraphScrollViewer;
         }
 
         public QueryDialog(IVertex baseVertex)
@@ -271,7 +276,7 @@ namespace m0.UIWpf.Dialog
                 if (visualiser is UIElement element)
                     element.ClipToBounds = true;
 
-                ResultVisualiserHost.Content = visualiser;
+                PlaceResultVisualiser(visualiser);
                 SetResultWrapVisualiser(resultVisualiserInstance);
                 ApplyResultVisualiserViewportSize();
             }
@@ -293,6 +298,9 @@ namespace m0.UIWpf.Dialog
 
             DisposeHostContent(ResultWrapVisualiserHost);
             DisposeHostContent(ResultVisualiserHost);
+            DisposeHostContent(ResultGraphVisualiserHost);
+            ResultGraphScrollViewer.Visibility = Visibility.Collapsed;
+            ResultVisualiserHost.Visibility = Visibility.Visible;
 
             if (resultVisualiserInstance != null)
             {
@@ -329,8 +337,7 @@ namespace m0.UIWpf.Dialog
 
         private void ReplaceResultVisualiserBaseEdgeTo(IVertex resultVertex)
         {
-            IVisualiser visualiser = ResultVisualiserHost.Content as IVisualiser;
-            ReplaceResultVisualiserBaseEdgeTo(resultVertex, visualiser);
+            ReplaceResultVisualiserBaseEdgeTo(resultVertex, GetResultVisualiser());
         }
 
         private static void ReplaceResultVisualiserBaseEdgeTo(IVertex resultVertex, IVisualiser visualiser)
@@ -348,7 +355,7 @@ namespace m0.UIWpf.Dialog
 
         private void SelectAllInResultVisualiser()
         {
-            IVisualiser visualiser = ResultVisualiserHost.Content as IVisualiser;
+            IVisualiser visualiser = GetResultVisualiser();
 
             if (!ResultVisualiserSupportsSelection(visualiser))
                 return;
@@ -394,7 +401,7 @@ namespace m0.UIWpf.Dialog
 
         private void UnselectAllInResultVisualiser()
         {
-            IVisualiser visualiser = ResultVisualiserHost.Content as IVisualiser;
+            IVisualiser visualiser = GetResultVisualiser();
 
             if (!ResultVisualiserSupportsSelection(visualiser))
                 return;
@@ -413,16 +420,78 @@ namespace m0.UIWpf.Dialog
             return visualiser.Vertex.Get(false, "SelectedEdges:") != null;
         }
 
-        private void ApplyResultVisualiserViewportSize()
+        private void PlaceResultVisualiser(object visualiser)
         {
-            object visualiser = ResultVisualiserHost?.Content;
+            if (visualiser is GraphVisualiser)
+            {
+                ResultVisualiserHost.Visibility = Visibility.Collapsed;
+                ResultGraphScrollViewer.Visibility = Visibility.Visible;
+                ResultGraphVisualiserHost.Content = visualiser;
+                RegisterGraphVisualiserLoadedViewportRefresh(visualiser);
+                return;
+            }
+
+            ResultGraphScrollViewer.Visibility = Visibility.Collapsed;
+            ResultVisualiserHost.Visibility = Visibility.Visible;
+            ResultVisualiserHost.Content = visualiser;
+        }
+
+        private void RegisterGraphVisualiserLoadedViewportRefresh(object visualiser)
+        {
             FrameworkElement frameworkElement = visualiser as FrameworkElement;
 
             if (frameworkElement == null)
                 return;
 
-            double viewportWidth = ResultVisualiserHost.ActualWidth;
-            double viewportHeight = ResultVisualiserHost.ActualHeight;
+            if (frameworkElement.IsLoaded)
+            {
+                ApplyResultVisualiserViewportSize();
+                return;
+            }
+
+            RoutedEventHandler loadedHandler = null;
+            loadedHandler = delegate
+            {
+                frameworkElement.Loaded -= loadedHandler;
+                ApplyResultVisualiserViewportSize();
+            };
+            frameworkElement.Loaded += loadedHandler;
+        }
+
+        private object GetResultVisualiserContent()
+        {
+            if (ResultGraphVisualiserHost != null && ResultGraphVisualiserHost.Content != null)
+                return ResultGraphVisualiserHost.Content;
+
+            if (ResultVisualiserHost == null)
+                return null;
+
+            return ResultVisualiserHost.Content;
+        }
+
+        private IVisualiser GetResultVisualiser()
+        {
+            return GetResultVisualiserContent() as IVisualiser;
+        }
+
+        private void ApplyResultVisualiserViewportSize()
+        {
+            object visualiser = GetResultVisualiserContent();
+            FrameworkElement frameworkElement = visualiser as FrameworkElement;
+
+            if (frameworkElement == null)
+                return;
+
+            double viewportWidth;
+            double viewportHeight;
+
+            if (visualiser is GraphVisualiser)
+                ReadGraphScrollViewerViewport(out viewportWidth, out viewportHeight);
+            else
+            {
+                viewportWidth = ResultVisualiserHost.ActualWidth;
+                viewportHeight = ResultVisualiserHost.ActualHeight;
+            }
 
             if (!IsUsableLayoutMetric(viewportWidth) || !IsUsableLayoutMetric(viewportHeight))
                 return;
@@ -442,8 +511,24 @@ namespace m0.UIWpf.Dialog
                 if (graphWorld < 100)
                     graphWorld = 800;
 
-                frameworkElement.Width = Math.Max(graphWorld, Math.Max(100, viewportWidth - 4));
-                frameworkElement.Height = Math.Max(graphWorld, Math.Max(100, viewportHeight - 4));
+                double canvasWidth = graphWorld;
+                if (IsUsableLayoutMetric(frameworkElement.Width) && frameworkElement.Width > canvasWidth)
+                    canvasWidth = frameworkElement.Width;
+
+                double canvasHeight = graphWorld;
+                if (IsUsableLayoutMetric(frameworkElement.Height) && frameworkElement.Height > canvasHeight)
+                    canvasHeight = frameworkElement.Height;
+
+                frameworkElement.Width = Math.Max(canvasWidth, Math.Max(100, viewportWidth - 4));
+                frameworkElement.Height = Math.Max(canvasHeight, Math.Max(100, viewportHeight - 4));
+
+                MinusZero.Instance.Log(
+                    1,
+                    "QueryDialog.ApplyResultVisualiserViewportSize",
+                    "graphWorld=" + graphWorld.ToString("0")
+                    + " canvas=" + frameworkElement.Width.ToString("0") + "x" + frameworkElement.Height.ToString("0")
+                    + " viewport=" + viewportWidth.ToString("0") + "x" + viewportHeight.ToString("0")
+                    + " scrollViewer=" + (GetScrollViewer() != null ? "yes" : "no"));
                 return;
             }
 
@@ -452,6 +537,18 @@ namespace m0.UIWpf.Dialog
 
             frameworkElement.Width = Math.Max(100, viewportWidth - 4);
             frameworkElement.Height = Math.Max(100, viewportHeight - 4);
+        }
+
+        private void ReadGraphScrollViewerViewport(out double viewportWidth, out double viewportHeight)
+        {
+            viewportWidth = ResultGraphScrollViewer.ViewportWidth;
+            viewportHeight = ResultGraphScrollViewer.ViewportHeight;
+
+            if (!IsUsableLayoutMetric(viewportWidth))
+                viewportWidth = ResultGraphScrollViewer.ActualWidth;
+
+            if (!IsUsableLayoutMetric(viewportHeight))
+                viewportHeight = ResultGraphScrollViewer.ActualHeight;
         }
 
         private static double GetGraphCircleWorldSize(object visualiser)

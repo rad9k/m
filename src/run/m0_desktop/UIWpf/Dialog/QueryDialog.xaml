@@ -240,12 +240,26 @@
                         </StackPanel>
                     </Grid>
 
-                    <ContentControl x:Name="ResultVisualiserHost"
-                                    Grid.Row="1"
-                                    HorizontalContentAlignment="Stretch"
-                                    VerticalContentAlignment="Stretch"
-                                    ClipToBounds="True"
-                                    SizeChanged="ResultVisualiserHost_SizeChanged"/>
+                    <Grid Grid.Row="1">
+                        <ContentControl x:Name="ResultVisualiserHost"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        ClipToBounds="True"
+                                        SizeChanged="ResultVisualiserHost_SizeChanged"/>
+                        <ScrollViewer x:Name="ResultGraphScrollViewer"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalContentAlignment="Left"
+                                      VerticalContentAlignment="Top"
+                                      ClipToBounds="True"
+                                      Visibility="Collapsed"
+                                      SizeChanged="ResultVisualiserHost_SizeChanged">
+                            <ContentControl x:Name="ResultGraphVisualiserHost"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Top"
+                                            ClipToBounds="True"/>
+                        </ScrollViewer>
+                    </Grid>
                 </Grid>
             </TabItem>
             <TabItem x:Name="QueriesTab"
