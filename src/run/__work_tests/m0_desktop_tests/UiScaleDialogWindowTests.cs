@@ -28,6 +28,8 @@ public sealed class UiScaleDialogWindowTests
                 Window overlay = null;
                 Window splitterPreview = null;
                 Window popupHost = null;
+                Window menuHost = null;
+                ContextMenu menu = null;
                 Popup popup = null;
 
                 try
@@ -65,16 +67,18 @@ public sealed class UiScaleDialogWindowTests
                         },
                         300,
                         200);
-                    Assert.Null(
-                        ((FrameworkElement)optedOut.Content).LayoutTransform);
+                    Assert.True(
+                        IsUnscaled(
+                            ((FrameworkElement)optedOut.Content).LayoutTransform));
                     Assert.Equal(300, optedOut.Width, 1);
 
                     overlay = ShowProbe(
                         new OverlayWindow(),
                         300,
                         200);
-                    Assert.Null(
-                        ((FrameworkElement)overlay.Content).LayoutTransform);
+                    Assert.True(
+                        IsUnscaled(
+                            ((FrameworkElement)overlay.Content).LayoutTransform));
                     Assert.Equal(300, overlay.Width, 1);
 
                     splitterPreview = new Window
@@ -95,8 +99,9 @@ public sealed class UiScaleDialogWindowTests
                     splitterPreview.Show();
                     PumpDispatcher();
                     Assert.Equal(8, splitterPreview.Width, 1);
-                    Assert.Null(
-                        ((FrameworkElement)splitterPreview.Content).LayoutTransform);
+                    Assert.True(
+                        IsUnscaled(
+                            ((FrameworkElement)splitterPreview.Content).LayoutTransform));
 
                     popupHost = ShowProbe(
                         new DialogWindowProbe(),
@@ -112,9 +117,10 @@ public sealed class UiScaleDialogWindowTests
                     {
                         PlacementTarget = popupHost,
                         Placement = PlacementMode.Relative,
-                        Child = popupChild,
-                        IsOpen = true
+                        Child = popupChild
                     };
+                    ((Grid)popupHost.Content).Children.Add(popup);
+                    popup.IsOpen = true;
                     PumpDispatcher();
 
                     ScaleTransform popupTransform =
@@ -122,11 +128,28 @@ public sealed class UiScaleDialogWindowTests
                     Assert.NotNull(popupTransform);
                     Assert.Equal(1.5, popupTransform.ScaleX, 2);
                     Assert.Equal(1.5, popupTransform.ScaleY, 2);
+
+                    menuHost = ShowProbe(
+                        new DialogWindowProbe(),
+                        200,
+                        200);
+                    menu = new ContextMenu();
+                    menu.Items.Add(new MenuItem { Header = "Probe" });
+                    menuHost.ContextMenu = menu;
+                    menu.IsOpen = true;
+                    PumpDispatcher();
+                    ScaleTransform menuTransform =
+                        menu.LayoutTransform as ScaleTransform;
+                    Assert.NotNull(menuTransform);
+                    Assert.Equal(1.5, menuTransform.ScaleX, 2);
                 }
                 finally
                 {
+                    if (menu != null)
+                        menu.IsOpen = false;
                     if (popup != null)
                         popup.IsOpen = false;
+                    Close(menuHost);
                     Close(splitterPreview);
                     Close(popupHost);
                     Close(overlay);
@@ -176,6 +199,11 @@ public sealed class UiScaleDialogWindowTests
             DispatcherPriority.ApplicationIdle,
             new Action(() => frame.Continue = false));
         Dispatcher.PushFrame(frame);
+    }
+
+    static bool IsUnscaled(Transform transform)
+    {
+        return transform == null || transform == Transform.Identity;
     }
 
     static void Close(Window window)

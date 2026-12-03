@@ -1007,14 +1007,11 @@ namespace m0.UIWpf.Visualisers
 
                 foreach (IVertex from in currentLevel)
                 {
-                    foreach (IEdge edge in GetVisibleEdges(from))
-                    {
-                        IVertex target = edge.From == from ? edge.To : edge.From;
-                        if (target == null) continue;
+                    foreach (IEdge edge in GetVisibleOutEdges(from))
+                        TryAddNeighbourCandidate(candidates, edge, from, edge.To);
 
-                        if (!displayedNodes.ContainsKey(target) && displayedNodes.Count + candidates.Count < maxVertices)
-                            candidates.Add(Tuple.Create(edge, from, target));
-                    }
+                    foreach (IEdge edge in GetVisibleInEdges(from))
+                        TryAddNeighbourCandidate(candidates, edge, from, edge.From);
                 }
 
                 List<IVertex> nextLevel = PlaceLevel(level, numberOfCircles, circleSize, layout, candidates, visited);
@@ -1037,17 +1034,38 @@ namespace m0.UIWpf.Visualisers
             return ShowesInEdges.FilterFromToSourceChangedVertex(inEdges);
         }
 
-        private IEnumerable<IEdge> GetVisibleEdges(IVertex vertex)
+        private void TryAddNeighbourCandidate(
+            List<Tuple<IEdge, IVertex, IVertex>> candidates,
+            IEdge edge,
+            IVertex from,
+            IVertex target)
         {
-            List<IEdge> result = new List<IEdge>();
+            if (target == null)
+                return;
 
-            if (showOutEdges)
-                result.AddRange(VisualiserUtil.FilterEdges(vertex.OutEdges, Vertex));
+            if (displayedNodes.ContainsKey(target))
+                return;
 
-            if (showInEdges)
-                result.AddRange(ApplyShowesInEdgesInEdgeFilter(VisualiserUtil.FilterEdges(vertex.InEdgesRaw, Vertex)));
+            if (displayedNodes.Count + candidates.Count >= maxVertices)
+                return;
 
-            return result.Where(CanAddEdge);
+            candidates.Add(Tuple.Create(edge, from, target));
+        }
+
+        private IEnumerable<IEdge> GetVisibleOutEdges(IVertex vertex)
+        {
+            if (!showOutEdges)
+                return Enumerable.Empty<IEdge>();
+
+            return VisualiserUtil.FilterEdges(vertex.OutEdges, Vertex).Where(CanAddEdge);
+        }
+
+        private IEnumerable<IEdge> GetVisibleInEdges(IVertex vertex)
+        {
+            if (!showInEdges)
+                return Enumerable.Empty<IEdge>();
+
+            return ApplyShowesInEdgesInEdgeFilter(VisualiserUtil.FilterEdges(vertex.InEdgesRaw, Vertex)).Where(CanAddEdge);
         }
 
         private bool CanAddEdge(IEdge edge)
@@ -1069,7 +1087,9 @@ namespace m0.UIWpf.Visualisers
 
             foreach (Tuple<IEdge, IVertex, IVertex> candidate in candidates)
             {
-                if (visited.Contains(candidate.Item3)) continue;
+                if (visited.Contains(candidate.Item3))
+                    continue;
+
                 visited.Add(candidate.Item3);
                 unique.Add(candidate);
             }
@@ -1246,25 +1266,38 @@ namespace m0.UIWpf.Visualisers
 
         private void ConnectDisplayedEdges(IVertex vertex)
         {
-            if (!displayedNodes.TryGetValue(vertex, out GraphVisualiser3DNode fromNode))
+            if (!displayedNodes.TryGetValue(vertex, out GraphVisualiser3DNode currentNode))
                 return;
 
-            foreach (IEdge edge in GetVisibleEdges(vertex))
-            {
-                if (!showInEdges && edge.From != vertex)
-                    continue;
+            foreach (IEdge edge in GetVisibleOutEdges(vertex))
+                ConnectOutEdge(currentNode, edge);
 
-                IVertex toVertex = edge.From == vertex ? edge.To : edge.From;
-                if (toVertex == null || !displayedNodes.TryGetValue(toVertex, out GraphVisualiser3DNode toNode))
-                    continue;
+            foreach (IEdge edge in GetVisibleInEdges(vertex))
+                ConnectInEdge(currentNode, edge);
+        }
 
-                GraphVisualiser3DNode actualFrom = edge.From == vertex ? fromNode : toNode;
-                GraphVisualiser3DNode actualTo = edge.From == vertex ? toNode : fromNode;
-                if (EdgeAlreadyDisplayed(edge, actualFrom, actualTo))
-                    continue;
+        private void ConnectOutEdge(GraphVisualiser3DNode currentNode, IEdge edge)
+        {
+            IVertex toVertex = edge.To;
+            if (toVertex == null || !displayedNodes.TryGetValue(toVertex, out GraphVisualiser3DNode toNode))
+                return;
 
-                AddEdgeVisual(actualFrom, actualTo, edge);
-            }
+            if (EdgeAlreadyDisplayed(edge, currentNode, toNode))
+                return;
+
+            AddEdgeVisual(currentNode, toNode, edge);
+        }
+
+        private void ConnectInEdge(GraphVisualiser3DNode currentNode, IEdge edge)
+        {
+            IVertex fromVertex = edge.From;
+            if (fromVertex == null || !displayedNodes.TryGetValue(fromVertex, out GraphVisualiser3DNode fromNode))
+                return;
+
+            if (EdgeAlreadyDisplayed(edge, fromNode, currentNode))
+                return;
+
+            AddEdgeVisual(fromNode, currentNode, edge);
         }
 
         private bool EdgeAlreadyDisplayed(IEdge edge, GraphVisualiser3DNode from, GraphVisualiser3DNode to)

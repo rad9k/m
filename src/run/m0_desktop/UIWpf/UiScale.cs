@@ -24,7 +24,8 @@ namespace m0.UIWpf
     /// An implicit Window style does not apply to Window subclasses, so dialog
     /// windows receive the same scale from <see cref="OnWindowLoaded"/>.
     /// Popups are separate windows. Their child is scaled unless an ancestor
-    /// in that popup window already carries this scale.
+    /// in that popup window already carries this scale. A context menu popup
+    /// is not in the visual tree, so it is scaled when the menu opens.
     /// </summary>
     public sealed class UiScale : INotifyPropertyChanged
     {
@@ -77,6 +78,12 @@ namespace m0.UIWpf
                 typeof(Popup),
                 FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnPopupLoaded));
+            // ContextMenu keeps its Popup outside the visual tree, so Popup.Loaded
+            // never runs. Opened is the moment that popup child exists.
+            EventManager.RegisterClassHandler(
+                typeof(ContextMenu),
+                ContextMenu.OpenedEvent,
+                new RoutedEventHandler(OnContextMenuOpened));
             EventManager.RegisterClassHandler(
                 typeof(Window),
                 FrameworkElement.LoadedEvent,
@@ -222,6 +229,18 @@ namespace m0.UIWpf
             ApplyPopupScale((Popup)sender);
         }
 
+        static void OnContextMenuOpened(object sender, RoutedEventArgs e)
+        {
+            ContextMenu menu = sender as ContextMenu;
+            if (menu == null || !ReferenceEquals(e.OriginalSource, menu))
+                return;
+
+            // Placement has already parented the menu inside its popup window.
+            menu.Dispatcher.BeginInvoke(
+                DispatcherPriority.Loaded,
+                new Action(() => ApplyElementScale(menu)));
+        }
+
         static void ApplyPopupScale(Popup popup)
         {
             FrameworkElement child = popup.Child as FrameworkElement;
@@ -231,13 +250,21 @@ namespace m0.UIWpf
             // The Popup element lives in the owner tree, which may already be scaled.
             // The child is drawn in a separate window and does not inherit that scale.
             // An ancestor inside the popup window means this child is already scaled.
-            if (AncestorHasUiScaleLayoutTransform(child))
-                ClearManagedScaleTransform(child);
-            else
-                EnsureScaleTransform(child);
+            ApplyElementScale(child);
 
             if (popup.IsOpen)
                 popup.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => RepositionOpenPopup(popup)));
+        }
+
+        static void ApplyElementScale(FrameworkElement element)
+        {
+            if (element == null)
+                return;
+
+            if (AncestorHasUiScaleLayoutTransform(element))
+                ClearManagedScaleTransform(element);
+            else
+                EnsureScaleTransform(element);
         }
 
         static bool AncestorHasUiScaleLayoutTransform(FrameworkElement element)
