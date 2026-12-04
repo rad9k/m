@@ -100,7 +100,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Position :: "">
 						<@$Is :: @UX\Position>
 						<@X :: "1364.0807045391268">
-						<@Y :: "330.5039376218322">
+						<@Y :: "286.5039376218323">
 					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\'Automata CONTAINER'>
 					<@ShowMeta :: "True">
 					<@BackgroundColor :: "VeryVeryVeryVeryLightGreen">
@@ -122,7 +122,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Size :: "">
 						<@$Is :: @UX\Size>
 						<@Width :: "1050.6137037037042">
-						<@Height :: "538.0274074074076">
+						<@Height :: "604.6940740740738">
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -131,8 +131,8 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
 						<@Position :: "">
 							<@$Is :: @UX\Position>
-							<@X :: "26.62166666666667">
-							<@Y :: "33.376666666666665">
+							<@X :: "307.9349999999997">
+							<@Y :: "88.0433333333333">
 						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
 						<@ShowMeta :: "True">
 						<@RoundEdgeSize :: "8">
@@ -153,60 +153,12 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@BaseEdge :: "">
 								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder>
 								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
 							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
 							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"2">>>
-					<@Item :: "">
-						<@$Is :: @UX\RectangleVisualiserItem>
-						<@Scale :: "100">
-						<@ShowIcons :: "True">
-						<@FontSize :: "14">
-						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
-						<@Position :: "">
-							<@$Is :: @UX\Position>
-							<@X :: "323.0749999999998">
-							<@Y :: "33.37666666666661">
-						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
-						<@ShowMeta :: "True">
-						<@RoundEdgeSize :: "8">
-						<@BackgroundColor :: "VeryVeryVeryLightGreen">
-							<@$Is :: @UX\Color>
-							<@Red :: "237">
-							<@Green :: "255">
-							<@Blue :: "237">
-							<@Opacity :: "255">
-						<@BaseEdge :: "">
-							<@$Is :: @Edge>
-							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
-							<@Meta :: @Automata\State>
-							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
-						<@Decorator :: "">
-							<@$Is :: @UX\LineDecorator>
-							<@Scale :: "100">
-							<@BaseEdge :: "">
-								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
-								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
-							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
-							<@EndAnchor :: @UX\LineEndEnum\Arrow>
-							<@HideLabel :: "True">
-
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"6">>>
-						<@Decorator :: "">
-							<@$Is :: @UX\LineDecorator>
-							<@Scale :: "100">
-							<@BaseEdge :: "">
-								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
-								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder>
-							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
-							<@EndAnchor :: @UX\LineEndEnum\Arrow>
-							<@HideLabel :: "True">
-
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"1">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -242,7 +194,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"5">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"4">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
@@ -254,7 +206,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"4">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"3">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -290,7 +242,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"7">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"5">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -299,8 +251,8 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
 						<@Position :: "">
 							<@$Is :: @UX\Position>
-							<@X :: "45.511666666666656">
-							<@Y :: "140.90047619047596">
+							<@X :: "45.511666666666486">
+							<@Y :: "140.9004761904759">
 						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
 						<@ShowMeta :: "True">
 						<@RoundEdgeSize :: "8">
@@ -321,60 +273,12 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@BaseEdge :: "">
 								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed>
 								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
+								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder>
 							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"6">>>
-					<@Item :: "">
-						<@$Is :: @UX\RectangleVisualiserItem>
-						<@Scale :: "100">
-						<@ShowIcons :: "True">
-						<@FontSize :: "14">
-						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
-						<@Position :: "">
-							<@$Is :: @UX\Position>
-							<@X :: "259.4016666666654">
-							<@Y :: "96.7099999999997">
-						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
-						<@ShowMeta :: "True">
-						<@RoundEdgeSize :: "8">
-						<@BackgroundColor :: "VeryVeryVeryLightGreen">
-							<@$Is :: @UX\Color>
-							<@Red :: "237">
-							<@Green :: "255">
-							<@Blue :: "237">
-							<@Opacity :: "255">
-						<@BaseEdge :: "">
-							<@$Is :: @Edge>
-							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
-							<@Meta :: @Automata\State>
-							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
-						<@Decorator :: "">
-							<@$Is :: @UX\LineDecorator>
-							<@Scale :: "100">
-							<@BaseEdge :: "">
-								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
-								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted>
-							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
-							<@EndAnchor :: @UX\LineEndEnum\Arrow>
-							<@HideLabel :: "True">
-
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"2">>>
-						<@Decorator :: "">
-							<@$Is :: @UX\LineDecorator>
-							<@Scale :: "100">
-							<@BaseEdge :: "">
-								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined>
-								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
-							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
-							<@EndAnchor :: @UX\LineEndEnum\Arrow>
-							<@HideLabel :: "True">
-
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"3">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"1">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -410,7 +314,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"8">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"6">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -446,7 +350,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"9">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"7">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -482,7 +386,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"10">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"8">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
@@ -494,7 +398,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"11">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"9">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -530,7 +434,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"12">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"10">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -590,7 +494,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"13">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"11">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -626,7 +530,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"14">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"12">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -662,7 +566,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"15">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"13">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
@@ -674,7 +578,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"17">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"15">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -710,7 +614,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"16">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"14">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -770,7 +674,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"18">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"16">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
@@ -782,7 +686,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"15">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"13">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -813,20 +717,14 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@Height :: "37.620000000000005">
 			automata "OrderState"
 				state "CompletingOrder"
-					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted
-				state "OrderCompleted"
-					transition @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined
-					transition @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder
+					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
 				state "PaymentStarted"
 					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed
 					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
 				state "PaymentCompleted"
 					transition @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
 				state "PaymentFailed"
-					transition @OnlineRetail\OnlineRetailModel\OrderState\ShippingAdressDefined
-				state "ShippingAdressDefined"
-					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderCompleted
-					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
+					transition @OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder
 				state "CollectingOrder"
 					transition @OnlineRetail\OnlineRetailModel\OrderState\OrderCollected
 				state "OrderCollected"
@@ -856,7 +754,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				<@$Is :: @UX\UXContainer>
 				<@IsExpanded :: "True">
 				<@HasMiniatures :: "True">
-				<@Scale :: "70">
+				<@Scale :: "100">
 				<@BaseEdge :: "">
 					<@$Is :: @Edge>
 					<@From :: @OnlineRetail>
@@ -1314,26 +1212,46 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 			package "Maintenance"
 				import @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB direct meta
 
-				variable "x" @Vertex
+				import @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\BackendService\FrontendService direct meta
 
 				function "DeleteAllUsers" ()
 					variable "myShop" @Vertex
 					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
 					myShop -< myShop\User:
 
+				function "CreateTestData" ()
+					variable "token" @String
+					variable "orderId" @String
+					variable "addressId" @String
+					variable "paymentMethodId" @String
+
+					@@OnlineRetail\BackendService\FrontendService\CreateUser["Name", "Surname", "e-mail", "pwd"]
+
+					token = @@OnlineRetail\BackendService\FrontendService\Login["e-mail", "pwd"]
+					addressId = @@OnlineRetail\BackendService\FrontendService\AddAddress[token, "Line 1", "Line 2", "postal code", "city", "country"]
+					paymentMethodId = @@OnlineRetail\BackendService\FrontendService\AddPayPalPaymentMethod[token, "e-mail", "payer Id"]
+
+					orderId = @@OnlineRetail\BackendService\FrontendService\CreateOrder[token]
+					@@OnlineRetail\BackendService\FrontendService\SetOrdersAddress[token, orderId, addressId]
+
+					@@OnlineRetail\BackendService\FrontendService\AddProductToOrder[token, orderId, "urn:m0:product:01a19436-3246-7f2a-b98a-5c2909830421"]
+					@@OnlineRetail\BackendService\FrontendService\AddProductToOrder[token, orderId, "urn:m0:product:01a19436-4c8c-7296-981b-5e02c70c95ac"]
+
+					@@OnlineRetail\BackendService\FrontendService\Pay[token, orderId]
+
 				@@OnlineRetail\BackendService\Maintenance\DeleteAllUsers[]
+				@@OnlineRetail\BackendService\Maintenance\CreateTestData[]
 			<@ReadWrite :: @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB>
-			package "ServiceForFrontend"
+			package "FrontendService"
 
 				import @System\Lib\Std direct meta
 				import @System\Lib\Cryptography direct meta
+				import @System\Lib\Net\Rest direct meta
 				import @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel direct meta
 				import @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB direct meta
 
-				variable "t" @Vertex
-				variable "x" @Vertex
-
 				function "CreateUser" @String(@String "name", @String "surname", @String "email", @String "password")
+					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
 					variable "myShop" @Vertex
 					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
 
@@ -1401,12 +1319,12 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					return ~00
 
 				function "GetUser" @OnlineRetail\OnlineRetailModel\User(@String "tokenString")
-					return @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					return @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 				function "GetOrders" @OnlineRetail\OnlineRetailModel\Order(@String "tokenString")
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						return user\Order
@@ -1419,7 +1337,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					variable "myShop" @Vertex
 					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						order = user\Order{BusinessID:'(orderBusinessID)'}
@@ -1431,13 +1349,13 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				function "CreateOrder" @String(@String "tokenString")
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						$stack +< @@OnlineRetail\OnlineRetailModel\User\Order :: ""
 						Order = new @@OnlineRetail\OnlineRetailModel\Order[]
 						Order\BusinessID = @@System\Lib\Std\CreateURN[@@OnlineRetail\OnlineRetailModel\Order\BusinessID]
-						Order\State = @@OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
+						Order\State = @@OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder
 
 						user <<copy<< Order
 
@@ -1448,7 +1366,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				function "AddAddress" @String(@String "tokenString", @String "addressLine1", @String "addressLine2", @String "postalCode", @String "city", @String "country")
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						$stack +< @@OnlineRetail\OnlineRetailModel\User\Address :: ""
@@ -1470,7 +1388,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 					variable "address" @OnlineRetail\OnlineRetailModel\Address
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						address = user\Address{BusinessID:'(addressBusinessID)'}
@@ -1483,7 +1401,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				function "AddPayPalPaymentMethod" @String(@String "tokenString", @String "email", @String "payerId")
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						$stack +< @@OnlineRetail\OnlineRetailModel\User\PaymentMethod :: ""
@@ -1501,7 +1419,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				function "AddCardPaymentMethod" @String(@String "tokenString", @String "owner", @String "numberLast4", @Integer "expiryMonth", @Integer "expiryYear", @OnlineRetail\OnlineRetailModel\CardBrand "brand", @String "providerToken", @String "providerCustomerId")
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						$stack +< @@OnlineRetail\OnlineRetailModel\User\PaymentMethod :: ""
@@ -1525,7 +1443,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 					variable "paymentMethod" @OnlineRetail\OnlineRetailModel\PaymentMethod
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						paymentMethod = user\PaymentMethod{BusinessID:'(paymentMethodBusinessID)'}
@@ -1542,7 +1460,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					variable "myShop" @Vertex
 					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						order = user\Order{BusinessID:'(orderBusinessID)'}
@@ -1558,7 +1476,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					variable "order" @OnlineRetail\OnlineRetailModel\Order
 					variable "product" @OnlineRetail\OnlineRetailModel\Product
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						order = user\Order{BusinessID:'(orderBusinessID)'}
@@ -1572,9 +1490,9 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				function "SetOrdersAddress" @String(@String "tokenString", @String "orderBusinessID", @String "addressBusinessID")
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 					variable "order" @OnlineRetail\OnlineRetailModel\Order
-					variable "address" @OnlineRetail\OnlineRetailModel\Product
+					variable "address" @OnlineRetail\OnlineRetailModel\Address
 
-					user = @@OnlineRetail\BackendService\ServiceForFrontend\GetUser_internal[tokenString]
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						order = user\Order{BusinessID:'(orderBusinessID)'}
@@ -1585,10 +1503,38 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 					return "ERROR"
 
-				@@OnlineRetail\BackendService\ServiceForFrontend\CreateUser["n", "s", "e", "pwd"]
-				t = @@OnlineRetail\BackendService\ServiceForFrontend\Login["e", "pwd"]
-				x = @@OnlineRetail\BackendService\ServiceForFrontend\CreateOrder[t]
-				x = @@OnlineRetail\BackendService\ServiceForFrontend\SetOrdersAddress[t, x, "urn:m0:address:01a1990c-366c-76b4-ac28-8f5fbefb9b7c"]
+				function "Pay" @String(@String "tokenString", @String "orderBusinessID")
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "order" @OnlineRetail\OnlineRetailModel\Order
+					variable "sum" @Decimal
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					if user<> == "1"
+						order = user\Order{BusinessID:'(orderBusinessID)'}
+						if (order\Address:\BusinessID:<> == "1") & (order\State == @@OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder) & (user\PaymentMethod<> > "0")
+							sum = "0"
+
+							for vertex "product" in order\Product
+								sum = sum + product\Price
+
+							$stack +< @@OnlineRetail\OnlineRetailModel\Order\Payment :: ""
+							Payment = new @@OnlineRetail\OnlineRetailModel\Payment[]
+							Payment\BusinessID = @@System\Lib\Std\CreateURN[@@OnlineRetail\OnlineRetailModel\Payment\BusinessID]
+
+							Payment +< @@OnlineRetail\OnlineRetailModel\Payment\PaymentStartedTimestamp ::> @@System\Lib\Std\DateTime_Now[]
+							Payment +< @@OnlineRetail\OnlineRetailModel\Payment\PaymentSuccededTimestamp ::> @@System\Lib\Std\DateTime_Now[]
+
+							Payment\Ammount = sum
+							Payment\PaymentMethod = user\PaymentMethod<<"1">>
+
+							order <<copy<< Payment
+
+							order\State = @@OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
+
+							return sum
+
+					return "ERROR"
 		<@UX\UXContainer :: "OnlineRetail">
 			<@$Is :: @UX\UXContainer>
 			<@IsExpanded :: "True">
