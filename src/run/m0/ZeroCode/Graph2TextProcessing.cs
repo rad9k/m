@@ -1590,8 +1590,33 @@ namespace m0.ZeroCode
                 if (!emptyKeywordVertexList.Contains(km.KeywordDefinition))
                     wasNewVertex = AppendVertex(e, path, false, false, false, keywordSubVertex); // non emptyKeword (standard)
                 else
-                    SourceAppend(ZeroCodeCommon.stringToPossiblyEscapedString(dict, e.To.Value.ToString())); // emptyKeyword handling
-                                                                                                             //SourceAppend(e.To.Value.ToString()); // emptyKeyword handling
+                {
+                    string rawValue = e.To.Value.ToString();
+                    string emitted = ZeroCodeCommon.stringToPossiblyEscapedString(dict, rawValue);
+
+                    bool keywordSubstring = false;
+
+                    if (rawValue.Length > 0
+                        && dict != null
+                        && dict.allKeywordsSubstringsDictionary != null)
+                    {
+                        keywordSubstring = ZeroCodeCommon.testIfIsKeywordSubstring(
+                            0,
+                            rawValue,
+                            dict.allKeywordsSubstringsDictionary,
+                            null);
+                    }
+
+                    bool alreadyEscaped =
+                        emitted.Length > 0
+                        && dict != null
+                        && emitted[0] == dict.EscapedSequencePrefix;
+
+                    if (keywordSubstring && !alreadyEscaped)
+                        emitted = ZeroCodeCommon.surroundWithEscape(dict, emitted);
+
+                    SourceAppend(emitted); // emptyKeyword handling
+                }
 
                 //if (wasNewVertex && !VertexOperations.IsLink(e) /*&& e != km.BaseEdge*/) // 2025.11.09 and now wasNewVertex condition removed
                 //and also whole block below is removed as we have it in the AppendKeyword in about 966
