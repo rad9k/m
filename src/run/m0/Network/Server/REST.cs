@@ -189,6 +189,9 @@ namespace m0.Network.Server
 
             IList<IEdge> formalParameters = GraphUtil.GetQueryOut(functionVertex, "InputParameter", null);
 
+            string functionName = GraphUtil.GetStringValue(functionVertex);
+            LogInputGraphBeforeFilter(functionName, inputJson, formalParameters, InputMVEGRootVertex);
+
             foreach (IEdge parameterEdge in InputMVEGRootVertex.OutEdgesRaw)
             {
                 if (!IsFormalInputParameter(formalParameters, parameterEdge.Meta))
@@ -197,11 +200,170 @@ namespace m0.Network.Server
                 parametersStack.AddEdge(parameterEdge.Meta, parameterEdge.To);
             }
 
-            //
+            LogParameterEdges(functionName, parametersStack);
+            LogRootTempEdges(functionName, "before");
 
             IVertex returnStack = ZeroCodeExecutonUtil.FuncionCall(functionVertex, parametersStack);
 
-            return SerializeReturnValue(functionVertex, returnStack);
+            string serializedReturnValue = SerializeReturnValue(functionVertex, returnStack);
+            LogRootTempEdges(functionName, "after");
+            return serializedReturnValue;
+        }
+
+        private static void LogInputGraphBeforeFilter(
+            string functionName,
+            string inputJson,
+            IList<IEdge> formalParameters,
+            IVertex inputRoot)
+        {
+            string jsonText = inputJson ?? "";
+            string jsonPrefix = jsonText.Length <= 200
+                ? jsonText
+                : jsonText.Substring(0, 200);
+            jsonPrefix = jsonPrefix.Replace("\r", " ").Replace("\n", " ");
+
+            MinusZero.Instance.Log(
+                0,
+                "REST.ProcessUser",
+                "inputJson function='" + functionName +
+                "' length=" + jsonText.Length +
+                " prefix='" + jsonPrefix + "'");
+
+            int formalCount = 0;
+            if (formalParameters != null)
+            {
+                foreach (IEdge formalParameterEdge in formalParameters)
+                {
+                    formalCount++;
+                    MinusZero.Instance.Log(
+                        0,
+                        "REST.ProcessUser",
+                        "formal function='" + functionName +
+                        "' name='" + GraphUtil.GetStringValue(formalParameterEdge.To) + "'");
+                }
+            }
+
+            MinusZero.Instance.Log(
+                0,
+                "REST.ProcessUser",
+                "formals function='" + functionName + "' count=" + formalCount);
+
+            int inputEdgeCount = inputRoot != null &&
+                inputRoot.DisposedState == DisposeStateEnum.Live
+                ? inputRoot.OutEdgesRaw.Count
+                : -1;
+            MinusZero.Instance.Log(
+                0,
+                "REST.ProcessUser",
+                "inputRoot function='" + functionName + "' out=" + inputEdgeCount);
+
+            if (inputRoot == null || inputRoot.DisposedState != DisposeStateEnum.Live)
+                return;
+
+            foreach (IEdge inputEdge in inputRoot.OutEdgesRaw)
+            {
+                bool isFormalParameter = IsFormalInputParameter(formalParameters, inputEdge.Meta);
+                MinusZero.Instance.Log(
+                    0,
+                    "REST.ProcessUser",
+                    "inputEdge function='" + functionName +
+                    "' formal=" + isFormalParameter +
+                    " " + DescribeEdgeForLog(inputEdge));
+            }
+        }
+
+        private static void LogParameterEdges(string functionName, IVertex parametersStack)
+        {
+            int parameterCount = 0;
+            foreach (IEdge parameterEdge in parametersStack.OutEdgesRaw)
+            {
+                parameterCount++;
+                MinusZero.Instance.Log(
+                    0,
+                    "REST.ProcessUser",
+                    "parameter function='" + functionName + "' " + DescribeEdgeForLog(parameterEdge));
+            }
+
+            MinusZero.Instance.Log(
+                0,
+                "REST.ProcessUser",
+                "parameters function='" + functionName + "' count=" + parameterCount);
+        }
+
+        private static void LogRootTempEdges(string functionName, string phase)
+        {
+            IVertex tempVertex = MinusZero.Instance.Root.Get(false, "Temp");
+            if (tempVertex == null)
+            {
+                MinusZero.Instance.Log(
+                    0,
+                    "REST.ProcessUser",
+                    phase + " function='" + functionName + "' Temp=null");
+                return;
+            }
+
+            int edgeCount = tempVertex.DisposedState == DisposeStateEnum.Live
+                ? tempVertex.OutEdgesRaw.Count
+                : -1;
+            MinusZero.Instance.Log(
+                0,
+                "REST.ProcessUser",
+                phase + " function='" + functionName + "' Temp out=" + edgeCount +
+                " state=" + tempVertex.DisposedState);
+
+            if (tempVertex.DisposedState != DisposeStateEnum.Live)
+                return;
+
+            foreach (IEdge tempEdge in tempVertex.OutEdgesRaw)
+                MinusZero.Instance.Log(
+                    0,
+                    "REST.ProcessUser",
+                    phase + " TempEdge " + DescribeEdgeForLog(tempEdge));
+        }
+
+        private static string DescribeEdgeForLog(IEdge edge)
+        {
+            if (edge == null)
+                return "edge=null";
+
+            return "meta='" + GraphUtil.GetStringValue(edge.Meta) +
+                "' to={" + DescribeVertexForLog(edge.To) + "}";
+        }
+
+        private static string DescribeVertexForLog(IVertex vertex)
+        {
+            if (vertex == null)
+                return "null";
+
+            string storeIdentifier = vertex.Store == null ? "null" : vertex.Store.Identifier;
+            string description = "value='" + GraphUtil.GetStringValue(vertex) +
+                "' store=" + storeIdentifier +
+                " state=" + vertex.DisposedState;
+
+            if (vertex.DisposedState != DisposeStateEnum.Live)
+                return description;
+
+            description += " out=" + vertex.OutEdgesRaw.Count +
+                " children=[" + DescribeChildNamesForLog(vertex) + "]";
+            return description;
+        }
+
+        private static string DescribeChildNamesForLog(IVertex vertex)
+        {
+            const int maximumChildNames = 8;
+            var childNames = new List<string>();
+            foreach (IEdge childEdge in vertex.OutEdgesRaw)
+            {
+                if (childNames.Count >= maximumChildNames)
+                    break;
+
+                childNames.Add(
+                    GraphUtil.GetStringValue(childEdge.Meta) +
+                    "->" +
+                    GraphUtil.GetStringValue(childEdge.To));
+            }
+
+            return string.Join(", ", childNames);
         }
 
         private static bool IsFormalInputParameter(IList<IEdge> formalParameters, IVertex metaVertex)

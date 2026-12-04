@@ -2151,11 +2151,114 @@ namespace m0.ZeroUML.Instructions
             IList<IEdge> leftExecuteResult = _leftExecuteResult.OutEdges;
             IList<IEdge> rightExecuteResult = _rightExecuteResult.OutEdges;
 
+            bool shouldLogAddIntoTemp = ShouldLogAddRightEdgesIntoTemp(
+                leftExecuteResult,
+                rightExecuteResult);
+            if (shouldLogAddIntoTemp)
+            {
+                MinusZero.Instance.Log(
+                    0,
+                    "Instr.+<",
+                    "left=" + leftExecuteResult.Count +
+                    " right=" + rightExecuteResult.Count);
+                foreach (IEdge rightEdge in rightExecuteResult)
+                    MinusZero.Instance.Log(
+                        0,
+                        "Instr.+<",
+                        "right " + DescribeEdgeForAddLog(rightEdge));
+            }
+
             foreach (IEdge leftEdge in leftExecuteResult)
                 foreach (IEdge rightEdge in rightExecuteResult)
-                    leftEdge.To.AddEdge(rightEdge.Meta, rightEdge.To);
+                {
+                    int outEdgeCountBeforeAdd = -1;
+                    if (shouldLogAddIntoTemp &&
+                        leftEdge.To != null &&
+                        leftEdge.To.DisposedState == DisposeStateEnum.Live)
+                        outEdgeCountBeforeAdd = leftEdge.To.OutEdgesRaw.Count;
+
+                    IEdge addedEdge = leftEdge.To.AddEdge(rightEdge.Meta, rightEdge.To);
+
+                    if (outEdgeCountBeforeAdd >= 0 &&
+                        leftEdge.To.DisposedState == DisposeStateEnum.Live)
+                    {
+                        int outEdgeCountAfterAdd = leftEdge.To.OutEdgesRaw.Count;
+                        MinusZero.Instance.Log(
+                            0,
+                            "Instr.+<",
+                            "added delta=" + (outEdgeCountAfterAdd - outEdgeCountBeforeAdd) +
+                            " " + DescribeEdgeForAddLog(addedEdge));
+                    }
+                }
 
             return exe.Stack;
+        }
+
+        private static bool ShouldLogAddRightEdgesIntoTemp(
+            IList<IEdge> leftEdges,
+            IList<IEdge> rightEdges)
+        {
+            if (leftEdges != null)
+            {
+                foreach (IEdge leftEdge in leftEdges)
+                {
+                    if (leftEdge.To != null &&
+                        string.Equals(
+                            GraphUtil.GetStringValue(leftEdge.To),
+                            "Temp",
+                            StringComparison.Ordinal))
+                        return true;
+                }
+            }
+
+            if (rightEdges == null)
+                return false;
+
+            foreach (IEdge rightEdge in rightEdges)
+            {
+                if (string.Equals(
+                        GraphUtil.GetStringValue(rightEdge.Meta),
+                        "xnput",
+                        StringComparison.Ordinal))
+                    return true;
+
+                IVertex rightTarget = rightEdge.To;
+                if (rightTarget == null ||
+                    rightTarget.DisposedState != DisposeStateEnum.Live)
+                    continue;
+
+                bool targetValueIsEmpty = rightTarget.Value == null ||
+                    rightTarget.Value.ToString().Length == 0;
+                if (targetValueIsEmpty && rightTarget.OutEdgesRaw.Count > 0)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static string DescribeEdgeForAddLog(IEdge edge)
+        {
+            if (edge == null)
+                return "edge=null";
+
+            return "meta='" + GraphUtil.GetStringValue(edge.Meta) +
+                "' to={" + DescribeVertexForAddLog(edge.To) + "}";
+        }
+
+        private static string DescribeVertexForAddLog(IVertex vertex)
+        {
+            if (vertex == null)
+                return "null";
+
+            string storeIdentifier = vertex.Store == null ? "null" : vertex.Store.Identifier;
+            string description = "value='" + GraphUtil.GetStringValue(vertex) +
+                "' store=" + storeIdentifier +
+                " state=" + vertex.DisposedState;
+
+            if (vertex.DisposedState != DisposeStateEnum.Live)
+                return description;
+
+            return description + " out=" + vertex.OutEdgesRaw.Count;
         }
 
         // ~=

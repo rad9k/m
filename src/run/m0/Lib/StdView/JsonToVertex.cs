@@ -24,6 +24,13 @@ namespace m0.Lib.StdView
 
             string JsonString = GraphUtil.GetStringValueOrNull(from);
 
+            MinusZero.Instance.Log(
+                0,
+                "JsonToVertex",
+                "transform fromNull=" + (from == null) +
+                " toNull=" + (to == null) +
+                " jsonLength=" + (JsonString == null ? -1 : JsonString.Length));
+
             JsonToVertex_Process(JsonString, to);
 
             return null;
@@ -32,7 +39,13 @@ namespace m0.Lib.StdView
         public static void JsonToVertex_Process(string json, IVertex to)
         {
             if (to == null || string.IsNullOrWhiteSpace(json))
+            {
+                MinusZero.Instance.Log(
+                    0,
+                    "JsonToVertex",
+                    "process skip reason=" + (to == null ? "toNull" : "emptyJson"));
                 return;
+            }
 
             JsonDocument document;
             try
@@ -41,8 +54,17 @@ namespace m0.Lib.StdView
             }
             catch (JsonException)
             {
+                MinusZero.Instance.Log(
+                    0,
+                    "JsonToVertex",
+                    "process skip reason=parseError");
                 return;
             }
+
+            MinusZero.Instance.Log(
+                0,
+                "JsonToVertex",
+                "process entered jsonLength=" + json.Length);
 
             IVertex jsonRootDefinitionVertex = GraphUtil.GetQueryOutFirst(to, "$JsonRootDefinition", null);
 
@@ -67,6 +89,14 @@ namespace m0.Lib.StdView
 
             context.BuildSchema(document.RootElement);
             CreateData(document.RootElement, dataRoot, context);
+
+            int outEdgeCount = to.DisposedState == DisposeStateEnum.Live
+                ? to.OutEdgesRaw.Count
+                : -1;
+            MinusZero.Instance.Log(
+                0,
+                "JsonToVertex",
+                "process done out=" + outEdgeCount);
         }
 
         /// <summary>
@@ -716,6 +746,18 @@ namespace m0.Lib.StdView
                 IVertex rootInputParameter = null;
                 if (path == "Root")
                     rootInputParameter = context.TryGetRootInputParameter(property.Name);
+
+                if (path == "Root")
+                {
+                    SchemaClass rootSchemaClass = context.GetClassForPath(propertyPath);
+                    MinusZero.Instance.Log(
+                        0,
+                        "JsonToVertex",
+                        "rootProperty name='" + property.Name +
+                        "' kind=" + property.Value.ValueKind +
+                        " parameter=" + (rootInputParameter != null) +
+                        " schema=" + (rootSchemaClass == null ? "null" : rootSchemaClass.Name));
+                }
 
                 if (property.Value.ValueKind == JsonValueKind.Object)
                 {
