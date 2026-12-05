@@ -295,6 +295,9 @@ namespace m0.Network.Server
                     continue;
                 }
 
+                if (kind != TypeConverter.VertexSchemaKind.Class)
+                    continue;
+
                 ClassInfo newClass = CollectClassFromVertex(typeVertex);
                 classes.Add(newClass);
 

@@ -118,12 +118,6 @@ namespace m0.Lib.REST
             Unknown
         }
 
-        private static readonly object LoggedTypesGate = new object();
-        private static readonly HashSet<IVertex> LoggedTypes = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
-        private static readonly HashSet<IVertex> LoggedValueShapes = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
-        private static readonly HashSet<IVertex> LoggedLinkedScalars = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
-        private static readonly HashSet<string> LoggedEnumMatches = new HashSet<string>();
-
         /// <summary>
         /// Enum declared with $Is Enum, EnumValue edges, or $Inherits EnumBase.
         /// Automata is excluded: its meta inherits Enum, so this check is not $Is Automata.
@@ -143,16 +137,14 @@ namespace m0.Lib.REST
         }
 
         /// <summary>
-        /// Classifies a type vertex and logs the verdict once per vertex.
+        /// Classifies a type vertex.
         /// </summary>
         public static VertexSchemaKind ClassifyType(IVertex typeVertex)
         {
             if (typeVertex == null)
                 return VertexSchemaKind.Unknown;
 
-            VertexSchemaKind kind = DetermineKind(typeVertex);
-            LogKindOnce(typeVertex, kind);
-            return kind;
+            return DetermineKind(typeVertex);
         }
 
         public static IList<string> GetDeclaredNames(IVertex typeVertex, VertexSchemaKind kind)
@@ -208,78 +200,6 @@ namespace m0.Lib.REST
             return inheritedCandidate;
         }
 
-        public static void LogEnumValueMatch(IVertex enumVertex, string value, string slotName)
-        {
-            if (enumVertex == null)
-                return;
-
-            bool matches = FindDirectChild(enumVertex, "EnumValue", value) != null;
-            string enumName = GraphUtil.GetStringValue(enumVertex);
-            string matchKey = enumName + "\n" + (value ?? "") + "\n" + matches;
-
-            lock (LoggedTypesGate)
-            {
-                if (!LoggedEnumMatches.Add(matchKey))
-                    return;
-            }
-
-            m0.MinusZero.Instance.Log(
-                1,
-                "REST",
-                "enum '" + enumName + "' slot '" + (slotName ?? "") + "' value '" + (value ?? "")
-                + "' matches EnumValue=" + matches + ". Stored as string.");
-        }
-
-        public static void LogValueVertexShapeOnce(string where, IVertex typeVertex, IVertex valueVertex)
-        {
-            if (typeVertex == null || valueVertex == null)
-                return;
-
-            lock (LoggedTypesGate)
-            {
-                if (!LoggedValueShapes.Add(typeVertex))
-                    return;
-            }
-
-            bool isState = GraphUtil.ExistQueryOut(valueVertex, "$Is", "State");
-            bool isEnumValue = GraphUtil.ExistQueryOut(valueVertex, "$Is", "EnumValue");
-
-            m0.MinusZero.Instance.Log(
-                1,
-                "REST",
-                (where ?? "value")
-                + " type '" + GraphUtil.GetStringValue(typeVertex)
-                + "' value='" + GraphUtil.GetStringValue(valueVertex)
-                + "' $IsState=" + isState
-                + " $IsEnumValue=" + isEnumValue
-                + " edges=[" + JoinEdgeMetas(valueVertex) + "]");
-        }
-
-        public static void LogLinkedScalarOnce(IVertex valueVertex)
-        {
-            if (valueVertex == null || valueVertex.OutEdgesRaw == null || valueVertex.OutEdgesRaw.Count == 0)
-                return;
-
-            bool isState = GraphUtil.ExistQueryOut(valueVertex, "$Is", "State");
-            bool isEnumValue = GraphUtil.ExistQueryOut(valueVertex, "$Is", "EnumValue");
-            if (!isState && !isEnumValue)
-                return;
-
-            lock (LoggedTypesGate)
-            {
-                if (!LoggedLinkedScalars.Add(valueVertex))
-                    return;
-            }
-
-            m0.MinusZero.Instance.Log(
-                1,
-                "REST",
-                "linked scalar value='" + GraphUtil.GetStringValue(valueVertex)
-                + "' $IsState=" + isState
-                + " $IsEnumValue=" + isEnumValue
-                + " edges=[" + JoinEdgeMetas(valueVertex) + "]");
-        }
-
         private static VertexSchemaKind DetermineKind(IVertex typeVertex)
         {
             // Automata meta inherits Enum, so Automata wins over Enum.
@@ -291,40 +211,16 @@ namespace m0.Lib.REST
                 || GraphUtil.ExistQueryOut(typeVertex, "$Inherits", "EnumBase"))
                 return VertexSchemaKind.Enum;
 
+            // Primitive names stay scalars even when the type vertex inherits meta edges.
+            if (IsPrimitiveType(GraphUtil.GetStringValue(typeVertex)))
+                return VertexSchemaKind.Primitive;
+
             if (GraphUtil.ExistQueryOut(typeVertex, "Attribute", null)
                 || GraphUtil.ExistQueryOut(typeVertex, "Aggregation", null)
                 || GraphUtil.ExistQueryOut(typeVertex, "Association", null))
                 return VertexSchemaKind.Class;
 
-            if (IsPrimitiveType(GraphUtil.GetStringValue(typeVertex)))
-                return VertexSchemaKind.Primitive;
-
             return VertexSchemaKind.Unknown;
-        }
-
-        private static void LogKindOnce(IVertex typeVertex, VertexSchemaKind kind)
-        {
-            lock (LoggedTypesGate)
-            {
-                if (!LoggedTypes.Add(typeVertex))
-                    return;
-            }
-
-            string values = "";
-            if (kind == VertexSchemaKind.Enum)
-                values = " values=[" + string.Join(",", GetOwnChildValues(typeVertex, "EnumValue")) + "]";
-            else if (kind == VertexSchemaKind.Automata)
-                values = " values=[" + string.Join(",", GetOwnChildValues(typeVertex, "State")) + "]";
-
-            m0.MinusZero.Instance.Log(
-                1,
-                "OpenApi",
-                "type '" + GraphUtil.GetStringValue(typeVertex)
-                + "' kind=" + kind
-                + " $Is=[" + JoinQueryValues(typeVertex, "$Is") + "]"
-                + " $Inherits=[" + JoinQueryValues(typeVertex, "$Inherits") + "]"
-                + " edges=[" + JoinEdgeMetas(typeVertex) + "]"
-                + values);
         }
 
         private static bool HasOwnEdge(IVertex vertex, string metaName)
@@ -364,36 +260,6 @@ namespace m0.Lib.REST
             }
 
             return ownValues.Count > 0 ? ownValues : inheritedValues;
-        }
-
-        private static string JoinQueryValues(IVertex vertex, string metaName)
-        {
-            var values = new List<string>();
-            foreach (IEdge edge in GraphUtil.GetQueryOut(vertex, metaName, null))
-            {
-                string value = GraphUtil.GetStringValue(edge.To);
-                if (!values.Contains(value))
-                    values.Add(value);
-            }
-
-            return string.Join(",", values);
-        }
-
-        private static string JoinEdgeMetas(IVertex vertex)
-        {
-            if (vertex == null || vertex.OutEdgesRaw == null)
-                return "";
-
-            var metas = new List<string>();
-            foreach (IEdge edge in vertex.OutEdgesRaw)
-            {
-                string metaName = GraphUtil.GetStringValue(edge.Meta);
-                if (string.IsNullOrEmpty(metaName))
-                    metaName = "$Empty";
-                metas.Add(metaName);
-            }
-
-            return string.Join(",", metas);
         }
     }
 }

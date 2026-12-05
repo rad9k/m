@@ -8,9 +8,12 @@ using m0.User.Process.UX;
 using m0.ZeroCode;
 using m0.ZeroCode.Helpers;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace m0.Network.Server
@@ -226,8 +229,17 @@ namespace m0.Network.Server
             }
 
             IVertex outputType = GraphUtil.GetQueryOutFirst(functionVertex, "Output", null);
-            bool outputIsPrimitive = outputType == null ||
-                TypeConverter.IsPrimitiveType(GraphUtil.GetStringValue(outputType));
+            TypeConverter.VertexSchemaKind outputKind = outputType == null
+                ? TypeConverter.VertexSchemaKind.Primitive
+                : TypeConverter.ClassifyType(outputType);
+            bool outputIsPrimitive = outputType == null
+                || outputKind == TypeConverter.VertexSchemaKind.Primitive
+                || TypeConverter.IsPrimitiveType(GraphUtil.GetStringValue(outputType));
+            bool outputIsEnumOrAutomata = outputKind == TypeConverter.VertexSchemaKind.Enum
+                || outputKind == TypeConverter.VertexSchemaKind.Automata;
+
+            if (outputIsEnumOrAutomata)
+                return SerializeScalarNames(returnEdges);
 
             if (!outputIsPrimitive && returnEdges.Count == 1)
                 return VertexToJson.VertexToJson_Process(returnEdges[0].To);
@@ -238,6 +250,26 @@ namespace m0.Network.Server
 
             IVertex returnJsonVertex = returnVertex.AddVertex(VertexToJson_meta, "");
             return GraphUtil.GetStringValue(returnJsonVertex);
+        }
+
+        private static string SerializeScalarNames(IList<IEdge> returnEdges)
+        {
+            var buffer = new ArrayBufferWriter<byte>();
+            using (var writer = new Utf8JsonWriter(buffer))
+            {
+                writer.WriteStartArray();
+                foreach (IEdge returnEdge in returnEdges)
+                {
+                    string name = GraphUtil.GetStringValue(returnEdge.To);
+                    if (string.IsNullOrEmpty(name))
+                        writer.WriteNullValue();
+                    else
+                        writer.WriteStringValue(name);
+                }
+                writer.WriteEndArray();
+            }
+
+            return Encoding.UTF8.GetString(buffer.WrittenSpan);
         }
     }
 }

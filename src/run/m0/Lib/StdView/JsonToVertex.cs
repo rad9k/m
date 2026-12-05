@@ -157,8 +157,9 @@ namespace m0.Lib.StdView
                 typeName == "Boolean" || typeName == "Float" || typeName == "Decimal")
                 return true;
 
-            // Enums are also primitive (stored as string values)
-            if (GraphUtil.GetQueryOutCount(typeVertex, "$Inherits", "EnumBase") > 0)
+            // Keyword enums use $Is Enum and do not always inherit EnumBase.
+            // Their JSON value stays a string. Automata is not a string: it links to a State vertex.
+            if (TypeConverter.IsEnumType(typeVertex))
                 return true;
 
             return false;
@@ -167,7 +168,8 @@ namespace m0.Lib.StdView
         private enum SchemaValueKind
         {
             Primitive,
-            Object
+            Object,
+            Automata
         }
 
         private class SchemaProperty
@@ -254,6 +256,9 @@ namespace m0.Lib.StdView
                             typeFromDefinition = GetTypeFromJsonRootDefinition(property.Name);
                         }
 
+                        if (IsScalarSchemaType(typeFromDefinition))
+                            continue;
+
                         if (typeFromDefinition != null && !VertexOperations.IsAtomicType(typeFromDefinition))
                         {
                             // Use the class type from definition
@@ -272,6 +277,9 @@ namespace m0.Lib.StdView
                         {
                             typeFromDefinition = GetTypeFromJsonRootDefinition(property.Name);
                         }
+
+                        if (IsScalarSchemaType(typeFromDefinition))
+                            continue;
 
                         if (typeFromDefinition != null && !VertexOperations.IsAtomicType(typeFromDefinition))
                         {
@@ -448,7 +456,7 @@ namespace m0.Lib.StdView
                     {
                         Name = propertyName,
                         IsArray = isArray,
-                        ValueKind = SchemaValueKind.Primitive,
+                        ValueKind = ValueKindForEdgeTarget(edgeTarget, SchemaValueKind.Primitive),
                         PropertyVertex = attrEdge.To,
                         TargetTypeVertex = edgeTarget
                     };
@@ -463,10 +471,11 @@ namespace m0.Lib.StdView
                     bool isArray = ZeroTypes.VertexOperations.IsMetaVertexOfManyMultiplicity(assocEdge.To);
                     
                     IVertex edgeTarget = GraphUtil.GetQueryOutFirst(assocEdge.To, "$EdgeTarget", null);
+                    SchemaValueKind valueKind = ValueKindForEdgeTarget(edgeTarget, SchemaValueKind.Object);
                     
-                    // Find or create target SchemaClass
+                    // Find or create target SchemaClass for real classes only.
                     SchemaClass targetClass = null;
-                    if (edgeTarget != null)
+                    if (valueKind == SchemaValueKind.Object && edgeTarget != null)
                     {
                         string targetClassName = GraphUtil.GetStringValue(edgeTarget);
                         targetClass = FindOrCreateSchemaClassForVertex(edgeTarget, targetClassName);
@@ -476,9 +485,10 @@ namespace m0.Lib.StdView
                     {
                         Name = propertyName,
                         IsArray = isArray,
-                        ValueKind = SchemaValueKind.Object,
+                        ValueKind = valueKind,
                         PropertyVertex = assocEdge.To,
-                        TargetClass = targetClass
+                        TargetClass = targetClass,
+                        TargetTypeVertex = edgeTarget
                     };
                     schemaClass.Properties[propertyName] = schemaProperty;
                 }
@@ -491,10 +501,11 @@ namespace m0.Lib.StdView
                     bool isArray = ZeroTypes.VertexOperations.IsMetaVertexOfManyMultiplicity(aggEdge.To);
                     
                     IVertex edgeTarget = GraphUtil.GetQueryOutFirst(aggEdge.To, "$EdgeTarget", null);
+                    SchemaValueKind valueKind = ValueKindForEdgeTarget(edgeTarget, SchemaValueKind.Object);
                     
-                    // Find or create target SchemaClass
+                    // Find or create target SchemaClass for real classes only.
                     SchemaClass targetClass = null;
-                    if (edgeTarget != null)
+                    if (valueKind == SchemaValueKind.Object && edgeTarget != null)
                     {
                         string targetClassName = GraphUtil.GetStringValue(edgeTarget);
                         targetClass = FindOrCreateSchemaClassForVertex(edgeTarget, targetClassName);
@@ -504,9 +515,10 @@ namespace m0.Lib.StdView
                     {
                         Name = propertyName,
                         IsArray = isArray,
-                        ValueKind = SchemaValueKind.Object,
+                        ValueKind = valueKind,
                         PropertyVertex = aggEdge.To,
-                        TargetClass = targetClass
+                        TargetClass = targetClass,
+                        TargetTypeVertex = edgeTarget
                     };
                     schemaClass.Properties[propertyName] = schemaProperty;
                 }
@@ -717,6 +729,16 @@ namespace m0.Lib.StdView
                 if (path == "Root")
                     rootInputParameter = context.TryGetRootInputParameter(property.Name);
 
+                IVertex parameterType = GetEdgeTarget(rootInputParameter);
+                if (parameterType != null && IsScalarSchemaType(parameterType))
+                {
+                    if (property.Value.ValueKind == JsonValueKind.Array)
+                        PopulateScalarParameterArray(property.Value, parentVertex, rootInputParameter, parameterType);
+                    else
+                        AddJsonScalar(parentVertex, rootInputParameter, parameterType, property.Value);
+                    continue;
+                }
+
                 if (property.Value.ValueKind == JsonValueKind.Object)
                 {
                     SchemaClass schemaClass = context.GetClassForPath(propertyPath);
@@ -780,7 +802,7 @@ namespace m0.Lib.StdView
                 }
                 else if (item.ValueKind != JsonValueKind.Object)
                 {
-                    parentVertex.AddVertex(inputParameter, TypeConverter.ConvertJsonElementToPrimitive(item));
+                    AddJsonScalar(parentVertex, inputParameter, GetEdgeTarget(inputParameter), item);
                 }
             }
         }
@@ -834,7 +856,13 @@ namespace m0.Lib.StdView
 
             if (schemaProperty.ValueKind == SchemaValueKind.Primitive)
             {
-                instanceVertex.AddVertex(schemaProperty.PropertyVertex, TypeConverter.ConvertJsonElementToPrimitive(value));
+                AddJsonScalar(instanceVertex, schemaProperty.PropertyVertex, schemaProperty.TargetTypeVertex, value);
+                return;
+            }
+
+            if (schemaProperty.ValueKind == SchemaValueKind.Automata)
+            {
+                AddAutomataScalar(instanceVertex, schemaProperty.PropertyVertex, schemaProperty.TargetTypeVertex, value);
                 return;
             }
 
@@ -862,7 +890,13 @@ namespace m0.Lib.StdView
                     continue;
                 if (schemaProperty.ValueKind == SchemaValueKind.Primitive)
                 {
-                    instanceVertex.AddVertex(schemaProperty.PropertyVertex, TypeConverter.ConvertJsonElementToPrimitive(item));
+                    AddJsonScalar(instanceVertex, schemaProperty.PropertyVertex, schemaProperty.TargetTypeVertex, item);
+                    continue;
+                }
+
+                if (schemaProperty.ValueKind == SchemaValueKind.Automata)
+                {
+                    AddAutomataScalar(instanceVertex, schemaProperty.PropertyVertex, schemaProperty.TargetTypeVertex, item);
                     continue;
                 }
 
@@ -872,6 +906,101 @@ namespace m0.Lib.StdView
                 if (item.ValueKind == JsonValueKind.Object)
                     PopulateObjectData(item, objectVertex, schemaProperty.TargetClass, context);
             }
+        }
+
+        private static bool IsScalarSchemaType(IVertex typeVertex)
+        {
+            if (typeVertex == null)
+                return false;
+
+            TypeConverter.VertexSchemaKind kind = TypeConverter.ClassifyType(typeVertex);
+            return kind == TypeConverter.VertexSchemaKind.Enum
+                || kind == TypeConverter.VertexSchemaKind.Automata;
+        }
+
+        private static SchemaValueKind ValueKindForEdgeTarget(IVertex edgeTarget, SchemaValueKind fallbackKind)
+        {
+            if (edgeTarget == null)
+                return fallbackKind;
+
+            TypeConverter.VertexSchemaKind kind = TypeConverter.ClassifyType(edgeTarget);
+            if (kind == TypeConverter.VertexSchemaKind.Automata)
+                return SchemaValueKind.Automata;
+            if (kind == TypeConverter.VertexSchemaKind.Enum)
+                return SchemaValueKind.Primitive;
+
+            return fallbackKind;
+        }
+
+        private static IVertex GetEdgeTarget(IVertex metaVertex)
+        {
+            if (metaVertex == null)
+                return null;
+
+            return GraphUtil.GetQueryOutFirst(metaVertex, "$EdgeTarget", null);
+        }
+
+        private static void PopulateScalarParameterArray(
+            JsonElement arrayElement,
+            IVertex parentVertex,
+            IVertex metaVertex,
+            IVertex typeVertex)
+        {
+            if (arrayElement.ValueKind != JsonValueKind.Array)
+            {
+                AddJsonScalar(parentVertex, metaVertex, typeVertex, arrayElement);
+                return;
+            }
+
+            foreach (JsonElement item in arrayElement.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.Null)
+                    continue;
+
+                AddJsonScalar(parentVertex, metaVertex, typeVertex, item);
+            }
+        }
+
+        private static void AddJsonScalar(
+            IVertex parentVertex,
+            IVertex metaVertex,
+            IVertex typeVertex,
+            JsonElement value)
+        {
+            if (value.ValueKind == JsonValueKind.Null)
+                return;
+
+            if (typeVertex != null && TypeConverter.IsAutomataType(typeVertex))
+            {
+                AddAutomataScalar(parentVertex, metaVertex, typeVertex, value);
+                return;
+            }
+
+            if (value.ValueKind == JsonValueKind.Object || value.ValueKind == JsonValueKind.Array)
+                return;
+
+            object primitiveValue = TypeConverter.ConvertJsonElementToPrimitive(value);
+            if (metaVertex != null)
+                parentVertex.AddVertex(metaVertex, primitiveValue);
+            else
+                parentVertex.AddVertex(null, primitiveValue);
+        }
+
+        private static void AddAutomataScalar(
+            IVertex parentVertex,
+            IVertex metaVertex,
+            IVertex automataVertex,
+            JsonElement value)
+        {
+            if (automataVertex == null || metaVertex == null || value.ValueKind != JsonValueKind.String)
+                return;
+
+            string stateName = value.GetString();
+            IVertex stateVertex = TypeConverter.FindDirectChild(automataVertex, "State", stateName);
+            if (stateVertex == null)
+                return;
+
+            parentVertex.AddEdge(metaVertex, stateVertex);
         }
 
     }
