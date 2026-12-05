@@ -127,6 +127,13 @@ namespace m0.Lib.StdView
             if (!VertexOperations.CanCopy_ByVertex(baseVertex))
                 return;
 
+            // A state vertex carries Transition edges. On the wire it is the state name, same as an enum value.
+            if (IsAutomataStateVertex(baseVertex))
+            {
+                WriteAtomVertex(baseVertex, writer);
+                return;
+            }
+
             if (!visited.Add(baseVertex))
             {
                 WriteAtomVertex(baseVertex, writer);
@@ -166,9 +173,7 @@ namespace m0.Lib.StdView
                         {
                             if (VertexOperations.CanCopy_ByEdge(edge) && !VertexOperations.IsViewVertex(edge.Meta) && !VertexOperations.IsSpecialVertex(edge.Meta))
                             {
-                                if ((VertexOperations.IsAtomicEdge(edge) || VertexOperations.IsLink(edge)) && !IsEmptyValueComplexVertex(edge.To))
-                                    WriteAtomVertex(edge.To, writer);
-                                else if (VertexOperations.IsAtomicVertex(edge.To) && !IsEmptyValueComplexVertex(edge.To))
+                                if (ShouldWriteEdgeAsAtom(edge))
                                     WriteAtomVertex(edge.To, writer);
                                 else if (!TryWriteUnwrappedEmpty(
                                     edge.To,
@@ -189,9 +194,7 @@ namespace m0.Lib.StdView
                         IEdge edge = (IEdge)kvp.Value;
                         if (VertexOperations.CanCopy_ByEdge(edge) && !VertexOperations.IsViewVertex(edge.Meta) && !VertexOperations.IsSpecialVertex(edge.Meta))
                         {
-                            if ((VertexOperations.IsAtomicEdge(edge) || VertexOperations.IsLink(edge)) && !IsEmptyValueComplexVertex(edge.To))
-                                WriteAtomVertex(edge.To, writer);
-                            else if (VertexOperations.IsAtomicVertex(edge.To) && !IsEmptyValueComplexVertex(edge.To))
+                            if (ShouldWriteEdgeAsAtom(edge))
                                 WriteAtomVertex(edge.To, writer);
                             else if (!TryWriteUnwrappedEmpty(
                                 edge.To,
@@ -301,10 +304,7 @@ namespace m0.Lib.StdView
             foreach (IEdge e in (List_VertexBase)kvp.Value)
                 if (VertexOperations.CanCopy_ByEdge(e) && !VertexOperations.IsViewVertex(e.Meta) && !VertexOperations.IsSpecialVertex(e.Meta))
                 {
-                    if ((VertexOperations.IsAtomicEdge(e) || VertexOperations.IsLink(e)) && !IsEmptyValueComplexVertex(e.To))
-                        WriteAtomVertex(e.To, writer);
-                    else if (VertexOperations.IsAtomicVertex(e.To) && !IsEmptyValueComplexVertex(e.To))
-                        // If To is atomic (and not an empty-value complex object), write it directly
+                    if (ShouldWriteEdgeAsAtom(e))
                         WriteAtomVertex(e.To, writer);
                     else if (!TryWriteUnwrappedEmpty(
                         e.To,
@@ -376,9 +376,7 @@ namespace m0.Lib.StdView
                         // Write all items from the inner array directly to the current array
                         foreach (IEdge edge in list)
                         {
-                            if ((VertexOperations.IsAtomicEdge(edge) || VertexOperations.IsLink(edge)) && !IsEmptyValueComplexVertex(edge.To))
-                                WriteAtomVertex(edge.To, writer);
-                            else if (VertexOperations.IsAtomicVertex(edge.To) && !IsEmptyValueComplexVertex(edge.To))
+                            if (ShouldWriteEdgeAsAtom(edge))
                                 WriteAtomVertex(edge.To, writer);
                             else
                                 return false; // Can't unwrap, need to process normally
@@ -388,12 +386,7 @@ namespace m0.Lib.StdView
                     else
                     {
                         IEdge edge = (IEdge)kvp.Value;
-                        if ((VertexOperations.IsAtomicEdge(edge) || VertexOperations.IsLink(edge)) && !IsEmptyValueComplexVertex(edge.To))
-                        {
-                            WriteAtomVertex(edge.To, writer);
-                            return true;
-                        }
-                        else if (VertexOperations.IsAtomicVertex(edge.To) && !IsEmptyValueComplexVertex(edge.To))
+                        if (ShouldWriteEdgeAsAtom(edge))
                         {
                             WriteAtomVertex(edge.To, writer);
                             return true;
@@ -436,7 +429,10 @@ namespace m0.Lib.StdView
             }
             
             if (emptyEdge == null) return false;
-            if (!VertexOperations.IsAtomicEdge(emptyEdge) && !VertexOperations.IsLink(emptyEdge)) return false;
+            if (!ShouldWriteEdgeAsAtom(emptyEdge)
+                && !VertexOperations.IsAtomicEdge(emptyEdge)
+                && !VertexOperations.IsLink(emptyEdge))
+                return false;
             
             WriteAtomVertex(emptyEdge.To, writer);
             return true;
@@ -448,10 +444,7 @@ namespace m0.Lib.StdView
             
             if (VertexOperations.CanCopy_ByEdge(e) && !VertexOperations.IsViewVertex(e.Meta) && !VertexOperations.IsSpecialVertex(e.Meta))
             {
-                if ((VertexOperations.IsAtomicEdge(e) || VertexOperations.IsLink(e)) && !IsEmptyValueComplexVertex(e.To))
-                    WriteAtomVertex(e.To, writer);
-                else if (VertexOperations.IsAtomicVertex(e.To) && !IsEmptyValueComplexVertex(e.To))
-                    // If To is atomic (and not an empty-value complex object), write it directly
+                if (ShouldWriteEdgeAsAtom(e))
                     WriteAtomVertex(e.To, writer);
                 else if (!TryWriteUnwrappedEmpty(
                     e.To,
@@ -482,7 +475,7 @@ namespace m0.Lib.StdView
                 }
                 else
                 {
-                    if (VertexOperations.IsAtomicEdge(e) || VertexOperations.IsLink(e)) // NoArray
+                    if (VertexOperations.IsAtomicEdge(e) || VertexOperations.IsLink(e) || IsAutomataStateEdge(e))
                         WriteAtomEdge(e, writer);
                     else
                     {
@@ -514,6 +507,42 @@ namespace m0.Lib.StdView
                 writer.WritePropertyName(metaValue);
 
             WriteAtomVertex(e.To, writer);            
+        }
+
+        static bool IsAutomataStateVertex(IVertex vertex)
+        {
+            return vertex != null && GraphUtil.ExistQueryOut(vertex, "$Is", "State");
+        }
+
+        static bool IsAutomataStateEdge(IEdge edge)
+        {
+            if (edge == null || edge.To == null)
+                return false;
+
+            if (IsAutomataStateVertex(edge.To))
+                return true;
+
+            if (edge.Meta == null)
+                return false;
+
+            IVertex edgeTarget = GraphUtil.GetQueryOutFirst(edge.Meta, "$EdgeTarget", null);
+            return edgeTarget != null && m0.Lib.REST.TypeConverter.IsAutomataType(edgeTarget);
+        }
+
+        static bool ShouldWriteEdgeAsAtom(IEdge edge)
+        {
+            if (edge == null || edge.To == null)
+                return false;
+
+            if (IsAutomataStateEdge(edge))
+                return true;
+
+            if (IsEmptyValueComplexVertex(edge.To))
+                return false;
+
+            return VertexOperations.IsAtomicEdge(edge)
+                || VertexOperations.IsLink(edge)
+                || VertexOperations.IsAtomicVertex(edge.To);
         }
 
         static void WriteAtomVertex(IVertex v, Utf8JsonWriter writer)
