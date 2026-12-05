@@ -1211,7 +1211,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 			<@$Is :: @Structure\Component>
 			package "Maintenance"
 				import @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB direct meta
-
+				import @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel direct meta
 				import @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\BackendService\FrontendService direct meta
 
 				function "DeleteAllUsers" ()
@@ -1225,11 +1225,12 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					variable "addressId" @String
 					variable "paymentMethodId" @String
 
-					@@OnlineRetail\BackendService\FrontendService\CreateUser["Name", "Surname", "e-mail", "pwd"]
+					@@OnlineRetail\BackendService\FrontendService\CreateUser["John", "Brown", "john.brown@gmail.com", "pwd"]
 
-					token = @@OnlineRetail\BackendService\FrontendService\Login["e-mail", "pwd"]
-					addressId = @@OnlineRetail\BackendService\FrontendService\AddAddress[token, "Line 1", "Line 2", "postal code", "city", "country"]
-					paymentMethodId = @@OnlineRetail\BackendService\FrontendService\AddPayPalPaymentMethod[token, "e-mail", "payer Id"]
+					token = @@OnlineRetail\BackendService\FrontendService\Login["john.brown@gmail.com", "pwd"]
+					addressId = @@OnlineRetail\BackendService\FrontendService\AddAddress[token, "42 Kensington Park Road", "", "W11 3BU", "London", "United Kingdom"]
+					@@OnlineRetail\BackendService\FrontendService\AddCardPaymentMethod[token, "John Brown", "5432", "1", "2030", @@OnlineRetail\OnlineRetailModel\CardBrand\Visa, "pm_1Q4k9L2eZvKYlo2C8xYz9AbC", "cus_R9x8K2mPqL0vWz"]
+					paymentMethodId = @@OnlineRetail\BackendService\FrontendService\AddPayPalPaymentMethod[token, "e-mail", "BygeLlrpZF"]
 
 					orderId = @@OnlineRetail\BackendService\FrontendService\CreateOrder[token]
 					@@OnlineRetail\BackendService\FrontendService\SetOrdersAddress[token, orderId, addressId]
@@ -1336,8 +1337,10 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
+					userToReturn = new @@OnlineRetail\OnlineRetailModel\User[]
 					userToReturn\BusinessID = user\BusinessID
-					userToReturn\Name = user\Surname
+					userToReturn\Name = user\Name
+					userToReturn\Surame = user\Surname
 					userToReturn\Email = user\Email
 					userToReturn\PasswordHash = user\PasswordHash
 
