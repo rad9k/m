@@ -1301,9 +1301,11 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 					for vertex "category" in myShop\Category
 						categories +< @@OnlineRetail\OnlineRetailModel\Category :: ""{
+							@@OnlineRetail\OnlineRetailModel\Category\BusinessID :: category\BusinessID
+							@@OnlineRetail\OnlineRetailModel\Category\Name :: category\Name
 						}
 
-					return myShop\Category
+					return categories
 
 				function "GetProducts" @OnlineRetail\OnlineRetailModel\Product(@String "categoryBusinessID")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
@@ -1329,7 +1331,23 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 				function "GetUser" @OnlineRetail\OnlineRetailModel\User(@String "tokenString")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
-					return @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "userToReturn" @OnlineRetail\OnlineRetailModel\User
+
+					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
+
+					userToReturn\BusinessID = user\BusinessID
+					userToReturn\Name = user\Surname
+					userToReturn\Email = user\Email
+					userToReturn\PasswordHash = user\PasswordHash
+
+					for vertex "address" in user\Address
+						userToReturn +< address
+
+					for vertex "paymentMethod" in user\PaymentMethod
+						userToReturn +< paymentMethod
+
+					return userToReturn
 
 				function "GetOrders" @OnlineRetail\OnlineRetailModel\Order(@String "tokenString")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">

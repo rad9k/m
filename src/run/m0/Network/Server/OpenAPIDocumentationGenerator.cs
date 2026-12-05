@@ -49,13 +49,14 @@ namespace m0.Network.Server
                 
                 // Collect only classes that are referenced by functions (and their dependencies)
                 var classes = new List<ClassInfo>();
-                CollectReferencedClasses(functions, classes);
+                var scalarSchemas = new List<ScalarSchemaInfo>();
+                CollectReferencedClasses(functions, classes, scalarSchemas);
 
                 // Write paths section
                 WritePaths(writer, functions, classes, urlPath);
 
                 // Write components section
-                WriteComponents(writer, functions, classes);
+                WriteComponents(writer, functions, classes, scalarSchemas);
 
                 writer.WriteEndObject();
             }
@@ -231,7 +232,7 @@ namespace m0.Network.Server
             return "String"; // Default fallback
         }
 
-        private static void CollectReferencedClasses(List<FunctionInfo> functions, List<ClassInfo> classes)
+        private static void CollectReferencedClasses(List<FunctionInfo> functions, List<ClassInfo> classes, List<ScalarSchemaInfo> scalarSchemas)
         {
             var collectedNames = new HashSet<string>(classes.Select(c => c.Name));
             var verticesToProcess = new Queue<IVertex>();
@@ -270,45 +271,37 @@ namespace m0.Network.Server
                 IVertex typeVertex = verticesToProcess.Dequeue();
                 string typeName = GetTypeName(typeVertex);
 
-                // Skip primitive types
-                if (TypeConverter.IsPrimitiveType(typeName))
-                {
-                    continue;
-                }
-
-                // Skip already collected classes
                 if (collectedNames.Contains(typeName))
+                    continue;
+
+                TypeConverter.VertexSchemaKind kind = TypeConverter.ClassifyType(typeVertex);
+                collectedNames.Add(typeName);
+
+                if (kind == TypeConverter.VertexSchemaKind.Primitive
+                    || kind == TypeConverter.VertexSchemaKind.Unknown)
                 {
                     continue;
                 }
 
-                // Check if this vertex represents a class (has Attribute, Aggregation, or Association)
-                if (GraphUtil.ExistQueryOut(
-                        typeVertex,
-                        "Attribute",
-                        null) ||
-                    GraphUtil.ExistQueryOut(
-                        typeVertex,
-                        "Aggregation",
-                        null) ||
-                    GraphUtil.ExistQueryOut(
-                        typeVertex,
-                        "Association",
-                        null))
+                if (kind == TypeConverter.VertexSchemaKind.Enum
+                    || kind == TypeConverter.VertexSchemaKind.Automata)
                 {
-                    // This is a class, collect it
-                    ClassInfo newClass = CollectClassFromVertex(typeVertex);
-                    classes.Add(newClass);
-                    collectedNames.Add(typeName);
-
-                    // Add its property types to process queue
-                    foreach (var prop in newClass.Properties)
+                    scalarSchemas.Add(new ScalarSchemaInfo
                     {
-                        if (prop.TypeVertex != null && !TypeConverter.IsPrimitiveType(prop.Type) && !collectedNames.Contains(prop.Type))
-                        {
-                            verticesToProcess.Enqueue(prop.TypeVertex);
-                        }
-                    }
+                        Name = typeName,
+                        SourceVertex = typeVertex,
+                        Kind = kind
+                    });
+                    continue;
+                }
+
+                ClassInfo newClass = CollectClassFromVertex(typeVertex);
+                classes.Add(newClass);
+
+                foreach (var prop in newClass.Properties)
+                {
+                    if (prop.TypeVertex != null && !collectedNames.Contains(prop.Type))
+                        verticesToProcess.Enqueue(prop.TypeVertex);
                 }
             }
         }
@@ -475,7 +468,7 @@ namespace m0.Network.Server
             writer.WriteEndObject(); // path
         }
 
-        private static void WriteComponents(Utf8JsonWriter writer, List<FunctionInfo> functions, List<ClassInfo> classes)
+        private static void WriteComponents(Utf8JsonWriter writer, List<FunctionInfo> functions, List<ClassInfo> classes, List<ScalarSchemaInfo> scalarSchemas)
         {
             writer.WritePropertyName("components");
             writer.WriteStartObject();
@@ -509,6 +502,11 @@ namespace m0.Network.Server
                 WriteClassSchema(writer, classInfo);
             }
 
+            foreach (var scalarSchema in scalarSchemas)
+            {
+                WriteScalarSchema(writer, scalarSchema);
+            }
+
             writer.WriteEndObject(); // schemas
             writer.WriteEndObject(); // components
         }
@@ -521,11 +519,23 @@ namespace m0.Network.Server
 
         private static bool NeedsResponseWrapper(FunctionInfo function, List<ClassInfo> classes)
         {
-            // Needs wrapper if output is primitive or not a known class
+            // Needs wrapper if output is primitive, enum, automata, or not a known class.
+            // Enum and automata responses are arrays of names, same as primitive values.
             if (string.IsNullOrEmpty(function.OutputType))
                 return true;
 
-            return TypeConverter.IsPrimitiveType(function.OutputType) || !classes.Any(c => c.Name == function.OutputType);
+            if (TypeConverter.IsPrimitiveType(function.OutputType))
+                return true;
+
+            if (function.OutputTypeVertex != null)
+            {
+                TypeConverter.VertexSchemaKind outputKind = TypeConverter.ClassifyType(function.OutputTypeVertex);
+                if (outputKind == TypeConverter.VertexSchemaKind.Enum
+                    || outputKind == TypeConverter.VertexSchemaKind.Automata)
+                    return true;
+            }
+
+            return !classes.Any(c => c.Name == function.OutputType);
         }
 
         private static void WriteRequestSchema(Utf8JsonWriter writer, FunctionInfo function)
@@ -592,12 +602,26 @@ namespace m0.Network.Server
             writer.WritePropertyName(function.Name + "Response");
             writer.WriteStartObject();
 
+            TypeConverter.VertexSchemaKind outputKind = function.OutputTypeVertex == null
+                ? TypeConverter.VertexSchemaKind.Unknown
+                : TypeConverter.ClassifyType(function.OutputTypeVertex);
+
             // For primitive/atomic types, return as array directly: ["value"]
-            if (TypeConverter.IsPrimitiveType(function.OutputType))
+            if (TypeConverter.IsPrimitiveType(function.OutputType)
+                || outputKind == TypeConverter.VertexSchemaKind.Primitive)
             {
                 writer.WriteString("type", "array");
                 writer.WritePropertyName("items");
                 TypeConverter.WriteOpenApiTypeDefinition(writer, function.OutputType);
+            }
+            else if (outputKind == TypeConverter.VertexSchemaKind.Enum
+                || outputKind == TypeConverter.VertexSchemaKind.Automata)
+            {
+                writer.WriteString("type", "array");
+                writer.WritePropertyName("items");
+                writer.WriteStartObject();
+                writer.WriteString("$ref", "#/components/schemas/" + function.OutputType);
+                writer.WriteEndObject();
             }
             else
             {
@@ -613,6 +637,37 @@ namespace m0.Network.Server
                 writer.WriteEndObject(); // properties
 
                 writer.WriteBoolean("additionalProperties", false);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        private static void WriteScalarSchema(Utf8JsonWriter writer, ScalarSchemaInfo scalarSchema)
+        {
+            writer.WritePropertyName(scalarSchema.Name);
+            writer.WriteStartObject();
+            writer.WriteString("type", "string");
+
+            writer.WritePropertyName("enum");
+            writer.WriteStartArray();
+            foreach (string declaredName in TypeConverter.GetDeclaredNames(scalarSchema.SourceVertex, scalarSchema.Kind))
+                writer.WriteStringValue(declaredName);
+            writer.WriteEndArray();
+
+            if (scalarSchema.Kind == TypeConverter.VertexSchemaKind.Automata)
+            {
+                writer.WriteString("x-m0-kind", "automata");
+                writer.WritePropertyName("x-m0-transitions");
+                writer.WriteStartObject();
+                foreach (KeyValuePair<string, IList<string>> transition in TypeConverter.GetAutomataTransitions(scalarSchema.SourceVertex))
+                {
+                    writer.WritePropertyName(transition.Key);
+                    writer.WriteStartArray();
+                    foreach (string targetStateName in transition.Value)
+                        writer.WriteStringValue(targetStateName);
+                    writer.WriteEndArray();
+                }
+                writer.WriteEndObject();
             }
 
             writer.WriteEndObject();
@@ -730,6 +785,13 @@ namespace m0.Network.Server
             public IVertex TypeVertex { get; set; }
             public bool IsArray { get; set; }
             public bool IsNullable { get; set; }
+        }
+
+        private class ScalarSchemaInfo
+        {
+            public string Name { get; set; } = string.Empty;
+            public IVertex SourceVertex { get; set; }
+            public TypeConverter.VertexSchemaKind Kind { get; set; }
         }
 
         private static string NormalizeBasePath(string urlPath)
