@@ -1295,7 +1295,13 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				function "GetCategories" @OnlineRetail\OnlineRetailModel\Category()
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
 					variable "myShop" @Vertex
+					variable "categories" @Vertex
+
 					myShop = @@Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB\MyShop
+
+					for vertex "category" in myShop\Category
+						categories +< @@OnlineRetail\OnlineRetailModel\Category :: ""{
+						}
 
 					return myShop\Category
 
