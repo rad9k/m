@@ -547,6 +547,84 @@ namespace m0.Lib.StdView
 
         static void WriteAtomVertex(IVertex v, Utf8JsonWriter writer)
         {
+            if (TryWriteBusinessIdObject(v, writer))
+                return;
+
+            WriteAtomValue(v, writer);
+        }
+
+        static bool TryWriteBusinessIdObject(IVertex instance, Utf8JsonWriter writer)
+        {
+            IVertex businessIdAttribute = FindBusinessIdAttribute(instance);
+            if (businessIdAttribute == null)
+                return false;
+
+            string attributeName = GraphUtil.GetStringValue(businessIdAttribute);
+            writer.WriteStartObject();
+            writer.WritePropertyName(string.IsNullOrEmpty(attributeName) ? "" : attributeName);
+
+            IVertex attributeValue = GraphUtil.GetQueryOutFirst(instance, businessIdAttribute.Value, null);
+            if (attributeValue == null)
+                writer.WriteNullValue();
+            else
+                WriteAtomValue(attributeValue, writer);
+
+            writer.WriteEndObject();
+            return true;
+        }
+
+        static IVertex FindBusinessIdAttribute(IVertex instance)
+        {
+            if (instance == null)
+                return null;
+
+            foreach (IEdge isEdge in GraphUtil.GetQueryOut(instance, "$Is", null))
+            {
+                IVertex typeVertex = isEdge.To;
+                if (typeVertex == null || !VertexOperations.CheckIfIsOrInherits(typeVertex, "Class"))
+                    continue;
+
+                IVertex attribute = FindBusinessIdAttributeOnType(typeVertex);
+                if (attribute != null)
+                    return attribute;
+            }
+
+            return null;
+        }
+
+        static IVertex FindBusinessIdAttributeOnType(IVertex typeVertex)
+        {
+            foreach (IEdge edge in typeVertex.OutEdges)
+            {
+                if (edge.Meta == null || edge.To == null)
+                    continue;
+
+                bool metaIsAttribute = GraphUtil.GetStringValue(edge.Meta) == "Attribute"
+                    || VertexOperations.CheckIfIsOrInherits(edge.Meta, "Attribute");
+                if (!metaIsAttribute)
+                    continue;
+
+                if (HasBusinessIdMarker(edge.To))
+                    return edge.To;
+            }
+
+            return null;
+        }
+
+        static bool HasBusinessIdMarker(IVertex attributeVertex)
+        {
+            return GraphUtil.ExistQueryOut(attributeVertex, "BusinessIdShortName", null)
+                || GraphUtil.ExistQueryOut(attributeVertex, "BusinessId", null);
+        }
+
+        static void WriteAtomValue(IVertex v, Utf8JsonWriter writer)
+        {
+            if (v == null)
+            {
+                writer.WriteNullValue();
+                return;
+            }
+
             var value = v.Value;
 
             if (value is string)

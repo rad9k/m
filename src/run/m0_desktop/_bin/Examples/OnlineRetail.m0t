@@ -6,20 +6,20 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 			<@$Is :: @Structure\Model>
 			class "Product"
 				attribute "BusinessID" @String
-					<@$ShortName :: "product">
+					<@$BusinessIDShortName :: "product">
 				attribute "Name" @String
 				attribute "Price" @Decimal
 				attribute "Description" @String
 			class "Order"
 				attribute "BusinessID" @String
-					<@$ShortName :: "order">
+					<@$BusinessIDShortName :: "order">
 				association "Product" @OnlineRetail\OnlineRetailModel\Product "0":"-1"
 				association "State" @OnlineRetail\OnlineRetailModel\OrderState
 				aggregation "Payment" @OnlineRetail\OnlineRetailModel\Payment
 				association "Address" @OnlineRetail\OnlineRetailModel\Address
 			class "User"
 				attribute "BusinessID" @String
-					<@$ShortName :: "user">
+					<@$BusinessIDShortName :: "user">
 				attribute "Name" @String
 				attribute "Surname" @String
 				attribute "Email" @String
@@ -30,10 +30,10 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				aggregation "Token" @OnlineRetail\OnlineRetailModel\Token "0":"-1"
 			class "PaymentMethod"
 				attribute "BusinessID" @String
-					<@$ShortName :: "pay_method">
+					<@$BusinessIDShortName :: "pay_method">
 			class "Address"
 				attribute "BusinessID" @String
-					<@$ShortName :: "address">
+					<@$BusinessIDShortName :: "address">
 				attribute "AddressLine1" @String
 				attribute "AddressLine2" @String
 				attribute "PostalCode" @String
@@ -54,7 +54,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				attribute "PayerId" @String
 			class "Payment"
 				attribute "BusinessID" @String
-					<@$ShortName :: "payment">
+					<@$BusinessIDShortName :: "payment">
 				attribute "PaymentStartedTimestamp" @DateTime "0":"1"
 				attribute "PaymentFailedTimestamp" @DateTime "0":"1"
 				attribute "PaymentSuccededTimestamp" @DateTime "0":"1"
@@ -65,7 +65,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				attribute "Expiry" @DateTime
 			class "Category"
 				attribute "BusinessID" @String
-					<@$ShortName :: "category">
+					<@$BusinessIDShortName :: "category">
 				attribute "Name" @String
 				aggregation "Product" @OnlineRetail\OnlineRetailModel\Product "0":"-1"
 			class "Shop"
@@ -201,7 +201,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@BaseEdge :: "">
 								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
 								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted>
+								<@Edge\To :: @$Empty>
 							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
@@ -230,12 +230,12 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@$Is :: @Edge>
 							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
 							<@Meta :: @Automata\State>
-							<@To :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted>
+							<@To :: @$Empty>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
 							<@BaseEdge :: "">
-								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted>
+								<@Edge\From :: @$Empty>
 								<@Edge\Meta :: @Automata\State\Transition>
 								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder>
 							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
@@ -720,7 +720,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
 				state "PaymentStarted"
 					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed
-					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
+					transition @$Empty
 				state "PaymentCompleted"
 					transition @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
 				state "PaymentFailed"
@@ -1573,7 +1573,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 							order <<copy<< Payment
 
-							order\State = @@OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
+							order\State = @@$Empty
 
 							return sum
 
