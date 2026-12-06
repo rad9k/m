@@ -6,34 +6,34 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 			<@$Is :: @Structure\Model>
 			class "Product"
 				attribute "BusinessID" @String
-					<@$BusinessIDShortName :: "product">
+					<@$BusinessIdShortName :: "product">
 				attribute "Name" @String
 				attribute "Price" @Decimal
 				attribute "Description" @String
 			class "Order"
 				attribute "BusinessID" @String
-					<@$BusinessIDShortName :: "order">
+					<@$BusinessIdShortName :: "order">
 				association "Product" @OnlineRetail\OnlineRetailModel\Product "0":"-1"
 				association "State" @OnlineRetail\OnlineRetailModel\OrderState
 				aggregation "Payment" @OnlineRetail\OnlineRetailModel\Payment
 				association "Address" @OnlineRetail\OnlineRetailModel\Address
 			class "User"
 				attribute "BusinessID" @String
-					<@$BusinessIDShortName :: "user">
+					<@$BusinessIdShortName :: "user">
 				attribute "Name" @String
 				attribute "Surname" @String
 				attribute "Email" @String
 				attribute "PasswordHash" @String
 				aggregation "Address" @OnlineRetail\OnlineRetailModel\Address "0":"-1"
 				aggregation "PaymentMethod" @OnlineRetail\OnlineRetailModel\PaymentMethod "0":"-1"
-				aggregation "Order" @OnlineRetail\OnlineRetailModel\Order "0":"-1"
 				aggregation "Token" @OnlineRetail\OnlineRetailModel\Token "0":"-1"
+				aggregation "Order" @OnlineRetail\OnlineRetailModel\Order "0":"-1"
 			class "PaymentMethod"
 				attribute "BusinessID" @String
-					<@$BusinessIDShortName :: "pay_method">
+					<@$BusinessIdShortName :: "pay_method">
 			class "Address"
 				attribute "BusinessID" @String
-					<@$BusinessIDShortName :: "address">
+					<@$BusinessIdShortName :: "address">
 				attribute "AddressLine1" @String
 				attribute "AddressLine2" @String
 				attribute "PostalCode" @String
@@ -54,7 +54,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				attribute "PayerId" @String
 			class "Payment"
 				attribute "BusinessID" @String
-					<@$BusinessIDShortName :: "payment">
+					<@$BusinessIdShortName :: "payment">
 				attribute "PaymentStartedTimestamp" @DateTime "0":"1"
 				attribute "PaymentFailedTimestamp" @DateTime "0":"1"
 				attribute "PaymentSuccededTimestamp" @DateTime "0":"1"
@@ -65,7 +65,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				attribute "Expiry" @DateTime
 			class "Category"
 				attribute "BusinessID" @String
-					<@$BusinessIDShortName :: "category">
+					<@$BusinessIdShortName :: "category">
 				attribute "Name" @String
 				aggregation "Product" @OnlineRetail\OnlineRetailModel\Product "0":"-1"
 			class "Shop"
@@ -905,20 +905,20 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						<@BaseEdge :: "">
 							<@Edge\From :: @OnlineRetail\OnlineRetailModel\User>
 							<@Edge\Meta :: @Class\Aggregation>
-							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\Order>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\Token>
 						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
 						<@StartAnchor :: @UX\LineEndEnum\Diamond>
-						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"2">>>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"9">>>
 					<@Decorator :: "">
 						<@$Is :: @UX\LineDecorator>
 						<@Scale :: "100">
 						<@BaseEdge :: "">
 							<@Edge\From :: @OnlineRetail\OnlineRetailModel\User>
 							<@Edge\Meta :: @Class\Aggregation>
-							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\Token>
+							<@Edge\To :: @OnlineRetail\OnlineRetailModel\User\Order>
 						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class\Aggregation>
 						<@StartAnchor :: @UX\LineEndEnum\Diamond>
-						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"9">>>
+						<@ToItem :: @OnlineRetail\OnlineRetailModel\'Data model'\Item:<<"2">>>
 				<@Item :: "">
 					<@$Is :: @UX\RectangleVisualiserItem>
 					<@Scale :: "100">
@@ -1340,7 +1340,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					userToReturn = new @@OnlineRetail\OnlineRetailModel\User[]
 					userToReturn\BusinessID = user\BusinessID
 					userToReturn\Name = user\Name
-					userToReturn\Surame = user\Surname
+					userToReturn\Surname = user\Surname
 					userToReturn\Email = user\Email
 					userToReturn\PasswordHash = user\PasswordHash
 
@@ -1355,15 +1355,20 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				function "GetOrders" @OnlineRetail\OnlineRetailModel\Order(@String "tokenString")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
 					variable "user" @OnlineRetail\OnlineRetailModel\User
+					variable "orderContainer" @Vertex
 
 					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
-						return user\Order
+						for vertex "order" in user\Order
+							orderContainer +< @@OnlineRetail\OnlineRetailModel\Order :: ""{
+								@@OnlineRetail\OnlineRetailModel\Order\BusinessID :: order\BusinessID
+							}
+						return orderContainer\
 
-					return "ERROR"
+					return ~00
 
-				function "GetOrder" @String(@String "tokenString", @String "orderBusinessID")
+				function "GetOrder" @OnlineRetail\OnlineRetailModel\Order(@String "tokenString", @String "orderBusinessID")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 					variable "order" @OnlineRetail\OnlineRetailModel\Order
@@ -1377,7 +1382,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						if (order<> == "1")
 							return order
 
-					return "ERROR"
+					return ~00
 
 				function "CreateOrder" @String(@String "tokenString")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
@@ -1573,7 +1578,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 							order <<copy<< Payment
 
-							order\State = @@$Empty
+							order\State = @@OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
 
 							return sum
 

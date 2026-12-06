@@ -939,7 +939,7 @@ namespace m0.Lib
 
             string orgName = GraphUtil.GetStringValueOrNull(root.Get(false, @"Home:\CurrentUser:\MainOrganisation:\ShortName:"));
 
-            string atrName = GraphUtil.GetStringValueOrNull(attributeVertex.Get(false, @"@BusinessIdShortName:"));
+            string atrName = GraphUtil.GetStringValueOrNull(attributeVertex.Get(false, @"$BusinessIdShortName:"));
 
             string uuid = Guid.CreateVersion7().ToString();
 
