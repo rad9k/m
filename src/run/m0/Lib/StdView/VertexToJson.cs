@@ -613,8 +613,8 @@ namespace m0.Lib.StdView
 
         static bool HasBusinessIdMarker(IVertex attributeVertex)
         {
-            return GraphUtil.ExistQueryOut(attributeVertex, "BusinessIdShortName", null)
-                || GraphUtil.ExistQueryOut(attributeVertex, "BusinessId", null);
+            return GraphUtil.ExistQueryOut(attributeVertex, "$BusinessIdShortName", null)
+                || GraphUtil.ExistQueryOut(attributeVertex, "$BusinessId", null);
         }
 
         static void WriteAtomValue(IVertex v, Utf8JsonWriter writer)
