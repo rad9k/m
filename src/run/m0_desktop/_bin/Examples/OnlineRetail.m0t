@@ -1238,7 +1238,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					@@OnlineRetail\BackendService\FrontendService\AddProductToOrder[token, orderId, "urn:m0:product:01a19436-3246-7f2a-b98a-5c2909830421"]
 					@@OnlineRetail\BackendService\FrontendService\AddProductToOrder[token, orderId, "urn:m0:product:01a19436-4c8c-7296-981b-5e02c70c95ac"]
 
-					@@OnlineRetail\BackendService\FrontendService\Pay[token, orderId]
+					@@OnlineRetail\BackendService\FrontendService\Pay[token, orderId, paymentMethodId]
 
 				@@OnlineRetail\BackendService\Maintenance\DeleteAllUsers[]
 				@@OnlineRetail\BackendService\Maintenance\CreateTestData[]
@@ -1550,17 +1550,19 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 					return "ERROR"
 
-				function "Pay" @String(@String "tokenString", @String "orderBusinessID")
+				function "Pay" @String(@String "tokenString", @String "orderBusinessID", @String "paymentMethodBusinessID")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 					variable "order" @OnlineRetail\OnlineRetailModel\Order
+					variable "paymentMethod" @OnlineRetail\OnlineRetailModel\PaymentMethod
 					variable "sum" @Decimal
 
 					user = @@OnlineRetail\BackendService\FrontendService\GetUser_internal[tokenString]
 
 					if user<> == "1"
 						order = user\Order{BusinessID:'(orderBusinessID)'}
-						if (order\Address:\BusinessID:<> == "1") & (order\State == @@OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder) & (user\PaymentMethod<> > "0")
+						paymentMethod = user\PaymentMethod{BusinessID:'(paymentMethodBusinessID)'}
+						if (order\Address:\BusinessID:<> == "1") & (order\State == @@OnlineRetail\OnlineRetailModel\OrderState\CompletingOrder) & (user\PaymentMethod<> > "0") & (paymentMethod<> == "1")
 							sum = "0"
 
 							for vertex "product" in order\Product
@@ -1574,7 +1576,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							Payment +< @@OnlineRetail\OnlineRetailModel\Payment\PaymentSuccededTimestamp ::> @@System\Lib\Std\DateTime_Now[]
 
 							Payment\Ammount = sum
-							Payment\PaymentMethod = user\PaymentMethod<<"1">>
+							Payment\PaymentMethod = paymentMethod
 
 							order <<copy<< Payment
 
