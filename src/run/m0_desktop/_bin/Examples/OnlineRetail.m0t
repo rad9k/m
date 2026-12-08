@@ -1458,7 +1458,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 					return "ERROR"
 
-				function "AddCardPaymentMethod" @String(@String "tokenString", @String "owner", @String "numberLast4", @Integer "expiryMonth", @Integer "expiryYear", @OnlineRetail\OnlineRetailModel\CardBrand "brand", @String "providerToken", @String "providerCustomerId")
+				function "AddCardPaymentMethod" @String(@String "tokenString", @String "owner", @String "numberLast4", @Integer "expiryMonth", @Integer "expiryYear", @OnlineRetail\OnlineRetailModel\CardBrand "brand", @String "providerToken", @String "providerCustomerId", @OnlineRetail\OnlineRetailModel\OrderState "orderState")
 					<@System\Lib\Net\Rest\Endpoint :: "$Empty">
 					variable "user" @OnlineRetail\OnlineRetailModel\User
 
@@ -1475,6 +1475,9 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						PaymentMethod\Brand = brand
 						PaymentMethod\ProviderToken = providerToken
 						PaymentMethod\ProviderCustomerId = providerCustomerId
+						PaymentMethod +< "order state" ::> orderState
+
+						:Temp +< PaymentMethod
 
 						user <<copy<< PaymentMethod
 

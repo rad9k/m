@@ -976,6 +976,12 @@ namespace m0.Lib.StdView
                 return;
             }
 
+            if (typeVertex != null && TypeConverter.IsEnumType(typeVertex))
+            {
+                if (AddEnumScalar(parentVertex, metaVertex, typeVertex, value))
+                    return;
+            }
+
             if (value.ValueKind == JsonValueKind.Object || value.ValueKind == JsonValueKind.Array)
                 return;
 
@@ -984,6 +990,24 @@ namespace m0.Lib.StdView
                 parentVertex.AddVertex(metaVertex, primitiveValue);
             else
                 parentVertex.AddVertex(null, primitiveValue);
+        }
+
+        private static bool AddEnumScalar(
+            IVertex parentVertex,
+            IVertex metaVertex,
+            IVertex enumVertex,
+            JsonElement value)
+        {
+            if (enumVertex == null || metaVertex == null || value.ValueKind != JsonValueKind.String)
+                return false;
+
+            string enumValueName = value.GetString();
+            IVertex enumValueVertex = TypeConverter.FindDirectChild(enumVertex, "EnumValue", enumValueName);
+            if (enumValueVertex == null)
+                return false;
+
+            parentVertex.AddEdge(metaVertex, enumValueVertex);
+            return true;
         }
 
         private static void AddAutomataScalar(
