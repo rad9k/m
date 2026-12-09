@@ -200,7 +200,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@NumberLast4 :: "5432">
 					<@ExpiryMonth :: "1">
 					<@ExpiryYear :: "2030">
-					<@Brand :: "kotek">
+					<@Brand :: @$Empty>
 					<@ProviderToken :: "pm_1Q4k9L2eZvKYlo2C8xYz9AbC">
 					<@ProviderCustomerId :: "cus_R9x8K2mPqL0vWz">
 				<@PaymentMethod :: "">
@@ -238,7 +238,8 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@Millisecond :: "713">
 						<@Ammount :: "164">
 						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
-					state @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
+					state "PaymentCompleted"
+						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
 				<@Token :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
 					<@TokenString :: "token_8d64rmwtbiF8Yt91VwdkJ4lUnlo-V20nOPvfjgtc-z8">
@@ -258,12 +259,12 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@NumberLast4 :: "n">
 					<@ExpiryMonth :: "1">
 					<@ExpiryYear :: "2">
-					<@Brand :: "Visa">
+					<@Brand :: @$Empty>
 					<@ProviderToken :: "p">
 					<@ProviderCustomerId :: "i">
 				<@PaymentMethod :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@Brand :: "Visa">
+					<@Brand :: @$Empty>
 					<@BusinessID :: "urn:m0:pay_method:01a257bc-26bd-7888-a3da-0a0b4575ca47">
 					<@Owner :: "o">
 					<@NumberLast4 :: "n">
@@ -273,7 +274,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@ProviderCustomerId :: "i">
 				<@PaymentMethod :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@Brand :: "Visa">
+					<@Brand :: @$Empty>
 					<@BusinessID :: "urn:m0:pay_method:01a257c1-045c-7483-a4b2-9fa3e0245994">
 					<@Owner :: "o">
 					<@NumberLast4 :: "n">
@@ -283,7 +284,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@ProviderCustomerId :: "i">
 				<@PaymentMethod :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@Brand :: "Mastercard">
+					<@Brand :: @$Empty>
 					<@BusinessID :: "urn:m0:pay_method:01a257c1-b9ee-718b-a54f-d495ee9ab9fa">
 					<@Owner :: "o">
 					<@NumberLast4 :: "n">
@@ -298,7 +299,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@NumberLast4 :: "n">
 					<@ExpiryMonth :: "1">
 					<@ExpiryYear :: "2">
-					<@Brand :: "Mastercard">
+					<@Brand :: @$Empty>
 					<@ProviderToken :: "p">
 					<@ProviderCustomerId :: "i">
 				<@Token :: "">
@@ -320,10 +321,35 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@NumberLast4 :: "string">
 					<@ExpiryMonth :: "0">
 					<@ExpiryYear :: "0">
-					<@Brand :: "Visa">
+					<@Brand :: @$Empty>
 					<@ProviderToken :: "string">
 					<@ProviderCustomerId :: "string">
-					<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\BackendService\FrontendService\AddCardPaymentMethod\\Next:\\Next:\Next:\Next:\Next:\Next:\Next:\Next:\Next:\Next:\Next:\RightExpression:\'order state' :: "CompletingOrder">
+					<@LINK NOT FOUND :: "CompletingOrder">
+						<@$Is :: @Automata\State>
+						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
+				<@Token :: "">
+					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
+					<@TokenString :: "token_6yEs1IcSkxB7RbIExWwm-mGQMfzPnZxZwYYepeI5guI">
+					<@Expiry :: "">
+						<@$Is :: @DateTime>
+						<@Year :: "2026">
+						<@Month :: "12">
+						<@Day :: "9">
+						<@Hour :: "17">
+						<@Minute :: "25">
+						<@Second :: "56">
+						<@Millisecond :: "391">
+				<@PaymentMethod :: "">
+					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
+					<@BusinessID :: "urn:m0:pay_method:01a25b6b-18f3-78de-bf2e-c62fba25472d">
+					<@Owner :: "string">
+					<@NumberLast4 :: "string">
+					<@ExpiryMonth :: "0">
+					<@ExpiryYear :: "0">
+					<@Brand :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardBrand\Visa>
+					<@ProviderToken :: "string">
+					<@ProviderCustomerId :: "string">
+					<@LINK NOT FOUND :: "CompletingOrder">
 						<@$Is :: @Automata\State>
 						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
 		<@Model :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel>
