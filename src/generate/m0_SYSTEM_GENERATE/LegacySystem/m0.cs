@@ -199,7 +199,7 @@ namespace m0
         {
             IVertex sm = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta");
 
-            m0.LegacySystem.Util.GeneralUtil.ParseAndExcute(sm, null, "{Base{$,Vertex{$IsLink,$Inherits,$NoInherit,$NoCopy,$DndAlwaysCopy,$StackFrameInherits,$Is,$EdgeTarget,$VertexTarget,$AddIsAggregationInInstance,$IsAggregation,$MinCardinality,$MaxCardinality,$MaxTargetCardinality,$DefaultValue,$DefaultViewVisualiser,$DefaultEditVisualiser,$DefaultOpenVisualiser,$Group,$Section,$Description,$Name,$BusinessId,$BusinessIdShortName,$ExecutableEndPoint,$GraphChangeTrigger,$VertexEval,$InstanceCreationPriority,$EmptyValueInstance,$EmptyMetaInstance,MetaEdge,Author,Dependency,$TargetQuery,UserCommand,HelpURL},$Import,$ImportMeta,$Keyword,$KeywordGroupDefinition,$$KeywordGroup,$$KeywordManyRoot,$$LocalRoot,$$StartInLocalRoot,$$EmptyKeyword,$$NewVertexKeyword,$$ForceNewVertex,$$LinkKeyword,$$NonSelfRecursiveParameters,$$Import,$$ImportDirect,$$ImportMeta,$$ImportDirectMeta,$$NoSequentialExecution,$$NextAtomRoot,$NewLine,$ParseRoot,$ParseArtefacts,$ForceMetaInLink,Link,Contains,Home}}");
+            m0.LegacySystem.Util.GeneralUtil.ParseAndExcute(sm, null, "{Base{$,Vertex{$IsLink,$ForceLinkInEdgeTargetInEdge,$Inherits,$NoInherit,$NoCopy,$DndAlwaysCopy,$StackFrameInherits,$Is,$EdgeTarget,$VertexTarget,$AddIsAggregationInInstance,$IsAggregation,$MinCardinality,$MaxCardinality,$MaxTargetCardinality,$DefaultValue,$DefaultViewVisualiser,$DefaultEditVisualiser,$DefaultOpenVisualiser,$Group,$Section,$Description,$Name,$BusinessId,$BusinessIdShortName,$ExecutableEndPoint,$GraphChangeTrigger,$VertexEval,$InstanceCreationPriority,$EmptyValueInstance,$EmptyMetaInstance,MetaEdge,Author,Dependency,$TargetQuery,UserCommand,HelpURL},$Import,$ImportMeta,$Keyword,$KeywordGroupDefinition,$$KeywordGroup,$$KeywordManyRoot,$$LocalRoot,$$StartInLocalRoot,$$EmptyKeyword,$$NewVertexKeyword,$$ForceNewVertex,$$LinkKeyword,$$NonSelfRecursiveParameters,$$Import,$$ImportDirect,$$ImportMeta,$$ImportDirectMeta,$$NoSequentialExecution,$$NextAtomRoot,$NewLine,$ParseRoot,$ParseArtefacts,$ForceMetaInLink,Link,Contains,Home}}");
 
             LegacySystem.Graph.EasyVertex.Get(sm, false, @"Base").AddEdge(
                 null,
@@ -1338,6 +1338,8 @@ namespace m0
 
             IVertex smu = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\ZeroUML");
             IVertex smb = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Base");
+            IVertex smztypes = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\ZeroTypes");
+            IVertex smzuml = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\ZeroUML");
 
             IVertex keyword = LegacySystem.Graph.EasyVertex.Get(smb, false, @"$Keyword");
             IVertex keywordGroup = LegacySystem.Graph.EasyVertex.Get(smb, false, @"$$KeywordGroup");
@@ -3072,13 +3074,23 @@ namespace m0
 
             // enum
             //
-            // enum (?<name>) ((*(+, +)(?<value>)*))
+            // enum (?<name>) {(*(+, +)(?<value>)*)}
 
-            IVertex o_enum = k.AddVertex(keyword, "enum (?<name>) ((*(+, +)(?<value>)*))");
+            IVertex o_enum = k.AddVertex(keyword, "enum (?<name>) {(*(+, +)(?<value>)*)}");
 
             IVertex o_enum_base = o_enum.AddVertex(LegacySystem.Graph.EasyVertex.Get(smu, false, @"Enum"), "(?<name>)");
 
-            o_enum_base.AddEdge(_is, LegacySystem.Graph.EasyVertex.Get(smu, false, @"Enum"));
+            System_FormalTextLanguage_ZeroCode_Keywords_enum_base = o_enum_base;
+
+            o_enum_base.AddVertex(LegacySystem.Graph.EasyVertex.Get(smb, false, @"Vertex\$DndAlwaysCopy"), "");
+
+            o_enum_base.AddVertex(LegacySystem.Graph.EasyVertex.Get(smb, false, @"Vertex\$ForceLinkInEdgeTargetInEdge"), "");
+
+            o_enum_base.AddEdge(_is, LegacySystem.Graph.EasyVertex.Get(smzuml, false, @"Enum"));
+
+            o_enum_base.AddEdge(LegacySystem.Graph.EasyVertex.Get(smb, false, @"Vertex\$EdgeTarget"), LegacySystem.Graph.EasyVertex.Get(smztypes, false, @"VertexType"));
+
+
 
             IVertex o_enum_value = o_enum_base.AddVertex(LegacySystem.Graph.EasyVertex.Get(smu, false, @"Enum\EnumValue"), "(?<value>)");            
 
@@ -3108,6 +3120,14 @@ namespace m0
             IVertex o_transition = k.AddVertex(keyword, "transition (?<state>)");
 
             IVertex o_transition_base = o_transition.AddVertex(LegacySystem.Graph.EasyVertex.Get(smu, false, @"Automata\State\Transition"), "(?<state>)");
+        }
+
+        IVertex System_FormalTextLanguage_ZeroCode_Keywords_enum_base;
+
+        void CreateSystemFormalTextLanguegeZeroCode_Keywords_2()
+        {
+            System_FormalTextLanguage_ZeroCode_Keywords_enum_base
+                .AddEdge(LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Base\Vertex\$DefaultEditVisualiser"), LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Visualiser\ListAndEnum"));
         }
 
         private static void AddDoubleOperator(IVertex k, IVertex smu, IVertex smb, IVertex keyword, IVertex any, string text, string _is)
@@ -3405,7 +3425,7 @@ namespace m0
                 "Class:DateTime{$DndAlwaysCopy:,Attribute:Year{$MinCardinality:1,$MaxCardinality:1},Attribute:Month{$MinCardinality:1,$MaxCardinality:1},Attribute:Day{$MinCardinality:1,$MaxCardinality:1},Attribute:Hour{$MinCardinality:1,$MaxCardinality:1},Attribute:Minute{$MinCardinality:1,$MaxCardinality:1},Attribute:Second{$MinCardinality:1,$MaxCardinality:1},Attribute:Millisecond{$MinCardinality:1,$MaxCardinality:1}}," +
                 "Class:TimeSpan{$DndAlwaysCopy:,Attribute:Year{$MinCardinality:1,$MaxCardinality:1},Attribute:Month{$MinCardinality:1,$MaxCardinality:1},Attribute:Day{$MinCardinality:1,$MaxCardinality:1},Attribute:Hour{$MinCardinality:1,$MaxCardinality:1},Attribute:Minute{$MinCardinality:1,$MaxCardinality:1},Attribute:Second{$MinCardinality:1,$MaxCardinality:1},Attribute:Millisecond{$MinCardinality:1,$MaxCardinality:1}}," +
                 "Class:FormalTextLanguage," +
-                "Enum:EnumBase{$DndAlwaysCopy:,}," +
+                "Enum:EnumBase{$DndAlwaysCopy:,$ForceLinkInEdgeTargetInEdge:,}," +
                 "Class:HasBaseEdge{Attribute:BaseEdge{$MinCardinality:1,$MaxCardinality:1}}," +
                 "Class:HasSelectedEdges{Attribute:SelectedEdges{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:},Attribute:ShowSelectedEdgesBaseEdge{$MinCardinality:1,$MaxCardinality:1,$DefaultValue:False}}," +
                 "Class:HasFilter{Attribute:FilterQuery{$MinCardinality:0,$MaxCardinality:1}}," +
@@ -3518,7 +3538,7 @@ namespace m0
 
             LegacySystem.Graph.EasyVertex.Get(sm, false, @"ZeroTypes\EnumBase").AddEdge(
                 LegacySystem.Graph.EasyVertex.Get(sm, false, @"*$EdgeTarget"),
-                LegacySystem.Graph.EasyVertex.Get(sm, false, @"Base\Vertex"));
+                LegacySystem.Graph.EasyVertex.Get(sm, false, @"ZeroTypes\VertexType"));
 
             LegacySystem.Graph.EasyVertex.Get(sm, false, @"ZeroTypes\DateTime\Year").AddEdge(
                 LegacySystem.Graph.EasyVertex.Get(sm, false, @"*$EdgeTarget"),
@@ -7513,6 +7533,8 @@ namespace m0
             CreateSystemDataUXColor();
 
             CreateSystemFormalTextLanguageZeroCodeVisual_ViewTokens();
+
+            CreateSystemFormalTextLanguegeZeroCode_Keywords_2();
 
             //
 

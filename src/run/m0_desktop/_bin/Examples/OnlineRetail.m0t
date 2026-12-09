@@ -749,7 +749,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnConfirmed
 					transition @OnlineRetail\OnlineRetailModel\OrderState\ReturnDisputed
 				state "ReturnDeclined"
-			enum "CardBrand" ("Visa", "Mastercard")
+			enum "CardBrand" {"Visa", "Mastercard"}
 			<@UX\UXContainer :: "Data model">
 				<@$Is :: @UX\UXContainer>
 				<@IsExpanded :: "True">

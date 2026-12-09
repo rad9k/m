@@ -140,6 +140,16 @@ namespace m0.UIWpf
             if (window == null || (bool)e.NewValue != true)
                 return;
 
+            // The drag preview is already sized in screen units. Multiplying that
+            // width pushes it past the screen, and the clamped size is shorter
+            // than the grip offset, so the ghost cannot move right.
+            if (IsDockSplitterPreview(window))
+            {
+                if (window.Style != UnscaledWindowStyle)
+                    window.Style = UnscaledWindowStyle;
+                return;
+            }
+
             if (window.GetValue(WindowScaleStateProperty) is WindowScaleState)
                 return;
 
@@ -501,17 +511,8 @@ namespace m0.UIWpf
             if (IsDockSplitterPreview(window))
             {
                 // AvalonDock already sizes this window in post-scale screen units.
-                // Scaling that size and the preview again makes the drag line too thick.
-                if (window.GetValue(WindowScaleStateProperty) is WindowScaleState state)
-                {
-                    if (state.AdjustWidth)
-                        window.Width = state.BaseWidth;
-                    if (state.AdjustHeight)
-                        window.Height = state.BaseHeight;
-                    state.AdjustWidth = false;
-                    state.AdjustHeight = false;
-                }
-
+                // Leave that width alone. Restoring a screen-clamped BaseWidth
+                // makes the drag range shorter than the grip offset.
                 window.Style = UnscaledWindowStyle;
                 MatchPreviewThicknessToScale(window);
                 return;
@@ -549,7 +550,7 @@ namespace m0.UIWpf
                 && window.ShowInTaskbar == false
                 && window.ResizeMode == ResizeMode.NoResize
                 && window.ShowActivated == false
-                && window.Content is Canvas;
+                && (window.Content == null || window.Content is Canvas);
         }
 
         static void MatchPreviewThicknessToScale(Window window)
@@ -797,9 +798,12 @@ namespace m0.UIWpf
 
             SplitterDragStarts.Remove(splitter);
 
-            // AvalonDock adds the drag in screen units. DockWidth is in pre-scale layout units.
             double currentScale = Instance.Scale;
-            if (currentScale <= 0 || Math.Abs(currentScale - 1) < 0.0001)
+            if (currentScale <= 0)
+                currentScale = 1;
+
+            // AvalonDock adds the drag in screen units. DockWidth is in pre-scale layout units.
+            if (Math.Abs(currentScale - 1) < 0.0001)
                 return;
 
             CorrectDockLength(start.Before, "DockWidth", "DockMinWidth", start.BeforeWidth, currentScale);
@@ -818,7 +822,8 @@ namespace m0.UIWpf
             if (index <= 0)
                 return null;
 
-            object before = ModelOf(panel.Children[index - 1] as FrameworkElement);
+            FrameworkElement beforeElement = panel.Children[index - 1] as FrameworkElement;
+            object before = ModelOf(beforeElement);
             object after = null;
             for (int childIndex = index + 1; childIndex < panel.Children.Count; childIndex++)
             {
@@ -885,7 +890,9 @@ namespace m0.UIWpf
             if (minimumProperty != null && minimumProperty.PropertyType == typeof(double))
             {
                 double minimum = (double)minimumProperty.GetValue(model);
-                if (corrected < minimum)
+                // AvalonDock already stopped at the layout minimum. Dividing that
+                // clamped delta by the scale would open the pane back up.
+                if (Math.Abs(currentLength.Value - minimum) <= 0.05 || corrected < minimum)
                     corrected = minimum;
             }
 

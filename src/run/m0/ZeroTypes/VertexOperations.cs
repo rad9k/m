@@ -919,16 +919,18 @@ namespace m0.ZeroTypes
         public static bool IsLink_OldVersion(IVertex e_Meta) // not handling IsAssiciation. and now: yes IsLink_OldVersion and IsLink needs to be aligned
                                                              // BUT: to align them we migh need to have conistent "link" theory and for now it seems that there are holes in in (at least need two different versions)
         {
-            if (e_Meta.Value.ToString() == "FormalTextLanguageProcessing")
-            {
-                int x = 0;
-            }
-
             if (GeneralUtil.CompareStrings(e_Meta.Value, "$EdgeTarget"))
-                return true;            
-
-            if (GraphUtil.ExistQueryOut(e_Meta, "$EdgeTarget", null) && !GraphUtil.ExistQueryOut(e_Meta, "$IsAggregation", null))
                 return true;
+
+            IVertex edgeTargetVertex = GraphUtil.GetQueryOutFirst(e_Meta, "$EdgeTarget", null);
+
+            if (edgeTargetVertex != null) {
+                if (!GraphUtil.ExistQueryOut(e_Meta, "$IsAggregation", null))
+                    return true;
+
+                if (GraphUtil.ExistQueryOut(edgeTargetVertex, "$ForceLinkInEdgeTargetInEdge", null))
+                    return true;
+            }
 
             if (GraphUtil.GetQueryOutFirst(e_Meta, "$IsLink", null) != null)
                 return true;
@@ -938,11 +940,6 @@ namespace m0.ZeroTypes
 
         public static bool IsLink(IVertex e_Meta)
         {
-            if (e_Meta.Value.ToString() == "FormalTextLanguageProcessing")
-            {
-                int x = 0;
-            }
-
             if (GeneralUtil.CompareStrings(e_Meta.Value, "$EdgeTarget"))
                 return true;
 
@@ -951,8 +948,16 @@ namespace m0.ZeroTypes
             // causes problems in graph2vertex at least
                 return true;
 
-            if (GraphUtil.ExistQueryOut(e_Meta, "$EdgeTarget", null) && !GraphUtil.ExistQueryOut(e_Meta, "$IsAggregation", null))
-                return true;            
+            IVertex edgeTargetVertex = GraphUtil.GetQueryOutFirst(e_Meta, "$EdgeTarget", null);
+
+            if (edgeTargetVertex != null)
+            {
+                if (!GraphUtil.ExistQueryOut(e_Meta, "$IsAggregation", null))
+                    return true;
+
+                if (GraphUtil.ExistQueryOut(edgeTargetVertex, "$ForceLinkInEdgeTargetInEdge", null))
+                    return true;
+            }
 
             if (GraphUtil.GetQueryOutFirst(e_Meta, "$IsLink", null) != null)
                 return true;
