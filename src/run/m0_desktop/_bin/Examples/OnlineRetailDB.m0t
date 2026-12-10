@@ -212,8 +212,6 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Order>
 					<@Payment :: "">
 					<@BusinessID :: "urn:m0:order:01a257b6-c1e5-7f2f-ac38-2706783327ea">
-					<@Address :: @OnlineRetailDB\MyShop\User:\Address:>
-					<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Product :: @OnlineRetailDB\MyShop\Category:<<"1">>\Product:<<"3">>>
 					<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Product :: @OnlineRetailDB\MyShop\Category:<<"3">>\Product:<<"2">>>
 					<@Payment :: "">
 						<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Payment>
@@ -240,6 +238,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
 					state "PaymentCompleted"
 						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
+					<@Address :: @OnlineRetailDB\MyShop\User:\Address:<<"2">>>
 				<@Token :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
 					<@TokenString :: "token_8d64rmwtbiF8Yt91VwdkJ4lUnlo-V20nOPvfjgtc-z8">
@@ -324,7 +323,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Brand :: @$Empty>
 					<@ProviderToken :: "string">
 					<@ProviderCustomerId :: "string">
-					<@LINK NOT FOUND :: "CompletingOrder">
+					"CompletingOrder"
 						<@$Is :: @Automata\State>
 						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
 				<@Token :: "">
@@ -349,7 +348,32 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Brand :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardBrand\Visa>
 					<@ProviderToken :: "string">
 					<@ProviderCustomerId :: "string">
-					<@LINK NOT FOUND :: "CompletingOrder">
+					"CompletingOrder"
 						<@$Is :: @Automata\State>
 						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
+				<@Token :: "">
+					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
+					<@TokenString :: "token_BLE9zxoqKssA9ZsBGFRi41zpdiwmFjFcKHeGR9KkI8M">
+					<@Expiry :: "">
+						<@$Is :: @DateTime>
+						<@Year :: "2026">
+						<@Month :: "12">
+						<@Day :: "11">
+						<@Hour :: "1">
+						<@Minute :: "45">
+						<@Second :: "29">
+						<@Millisecond :: "157">
+				<@PaymentMethod :: "">
+					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\PayPalPaymentMethod>
+					<@BusinessID :: "urn:m0:pay_method:01a26259-6af3-773e-bb12-9b8a6f000a60">
+					<@Email :: "e">
+					<@PayerId :: "p">
+				<@Address :: "">
+					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Address>
+					<@BusinessID :: "urn:m0:address:01a2625f-7cd7-719a-a725-275d0549e799">
+					<@AddressLine1 :: "string">
+					<@AddressLine2 :: "string">
+					<@PostalCode :: "string">
+					<@City :: "string">
+					<@Country :: "string">
 		<@Model :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel>

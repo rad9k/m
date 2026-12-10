@@ -1527,7 +1527,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					if user<> == "1"
 						order = user\Order{BusinessID:'(orderBusinessID)'}
 						product = order\Product{BusinessID:'(productBusinessID)'}
-						if product<> == "1"
+						if product<> > "0"
 							order ~< product
 							return "OK"
 
