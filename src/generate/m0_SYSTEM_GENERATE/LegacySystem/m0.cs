@@ -3101,11 +3101,22 @@ namespace m0
 
             // automata
 
-            IVertex o_state_machine = k.AddVertex(keyword, "automata (?<name>)");
+            IVertex o_automata = k.AddVertex(keyword, "automata (?<name>)");
 
-            IVertex o_state_machine_base = o_state_machine.AddVertex(LegacySystem.Graph.EasyVertex.Get(smu, false, @"Automata"), "(?<name>)");
+            IVertex o_automata_base = o_automata.AddVertex(LegacySystem.Graph.EasyVertex.Get(smu, false, @"Automata"), "(?<name>)");
 
-            o_state_machine_base.AddEdge(_is, LegacySystem.Graph.EasyVertex.Get(smu, false, @"Automata"));
+            o_automata_base.AddEdge(_is, LegacySystem.Graph.EasyVertex.Get(smu, false, @"Automata"));
+
+            System_FormalTextLanguage_ZeroCode_Keywords_automata_base = o_automata_base;
+
+            o_automata_base.AddVertex(LegacySystem.Graph.EasyVertex.Get(smb, false, @"Vertex\$DndAlwaysCopy"), "");
+
+            o_automata_base.AddVertex(LegacySystem.Graph.EasyVertex.Get(smb, false, @"Vertex\$ForceLinkInEdgeTargetInEdge"), "");
+
+            o_automata_base.AddEdge(_is, LegacySystem.Graph.EasyVertex.Get(smzuml, false, @"Enum"));
+
+            o_automata_base.AddEdge(LegacySystem.Graph.EasyVertex.Get(smb, false, @"Vertex\$EdgeTarget"), LegacySystem.Graph.EasyVertex.Get(smztypes, false, @"VertexType"));
+
 
             // state
 
@@ -3123,10 +3134,14 @@ namespace m0
         }
 
         IVertex System_FormalTextLanguage_ZeroCode_Keywords_enum_base;
+        IVertex System_FormalTextLanguage_ZeroCode_Keywords_automata_base;
 
         void CreateSystemFormalTextLanguegeZeroCode_Keywords_2()
         {
             System_FormalTextLanguage_ZeroCode_Keywords_enum_base
+                .AddEdge(LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Base\Vertex\$DefaultEditVisualiser"), LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Visualiser\ListAndEnum"));
+
+            System_FormalTextLanguage_ZeroCode_Keywords_automata_base
                 .AddEdge(LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Base\Vertex\$DefaultEditVisualiser"), LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Visualiser\ListAndEnum"));
         }
 
