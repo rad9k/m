@@ -94,7 +94,7 @@ namespace m0.UIWpf.Visualisers
 
                             GraphUtil.CreateOrReplaceEdge(fromv, metav, tag);
 
-                            GraphUtil.CreateOrReplaceEdge(bev, MinusZero.Instance.Root.Get(false, @"System\Meta\ZeroTypes\Edge\To"), tag);                            
+                            GraphUtil.CreateOrReplaceEdge(bev, MinusZero.Instance.Root.Get(false, @"System\Meta\ZeroTypes\Edge\To"), tag);
                         }
                     }                    
                 }

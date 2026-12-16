@@ -48,7 +48,6 @@ namespace m0.UIWpf
             IPlatformClass pc;
 
             IVertex defvis = e.Meta.Get(false, @"$DefaultEditVisualiser:");
-           
 
             if (defvis == null)
                 defvis = e.Meta.Get(false, @"$EdgeTarget:\$DefaultEditVisualiser:");
@@ -67,7 +66,7 @@ namespace m0.UIWpf
             if (defvis == null)
                 defvis = e.Meta.Get(false, @"$VertexTarget:\$Is:\$DefaultEditVisualiser:");
 
-            if (defvis == null && e.To!=null)
+            if (defvis == null && e.To != null)
                 defvis = e.To.Get(false, @"$Is:\$DefaultEditVisualiser:");
 
             IVertex parentVisualiser = _this.parentVisualiser;

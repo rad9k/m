@@ -2166,6 +2166,32 @@ namespace m0.UIWpf.Visualisers
 
         bool BaseVertexEdgeAdded = false;
 
+        private IEdge EdgeForDefaultEditVisualiser(IVertex schemaMeta)
+        {
+            IVertex instance = Vertex.Get(false, @"BaseEdge:\To:");
+
+            if (schemaMeta == null || schemaMeta.Value == null || instance == null)
+                return new EasyEdge(instance, schemaMeta, null);
+
+            IList<IEdge> candidates = GraphUtil.GetQueryOut(instance, schemaMeta.Value, null);
+            IEdge schemaEdge = null;
+            IVertex valueTo = null;
+
+            foreach (IEdge candidate in candidates)
+            {
+                if (ReferenceEquals(candidate.Meta, schemaMeta))
+                    schemaEdge = candidate;
+
+                if (valueTo == null)
+                    valueTo = candidate.To;
+            }
+
+            if (schemaEdge != null)
+                return schemaEdge;
+
+            return new EasyEdge(instance, schemaMeta, valueTo);
+        }
+
         protected void AddEdge(IVertex meta, bool isSet)
         {
             if (DisplayBaseVertex && BaseVertexEdgeAdded == false) { 
@@ -2237,23 +2263,12 @@ namespace m0.UIWpf.Visualisers
                 }
                 else
                 if (ExecutableVisualiserFactory.IsExecutableVertex(meta))
-                {
                     dataControl = ExecutableVisualiserFactory.CreateExecutableVisualiser(Vertex.GetAll(false, @"BaseEdge:\To:").FirstOrDefault(), meta);
-                }
                 else
                 {
                     VisualiserEditWrapper w = new VisualiserEditWrapper(Vertex);
 
-                    IEdge e;
-
-                    e = Vertex.GetAll(false, @"BaseEdge:\To:\" + (string)meta.Value + ":").FirstOrDefault();
-
-                    if (e == null) // no edge in data vertex
-                    {
-                        w.BaseEdge = new EasyEdge(Vertex.Get(false, @"BaseEdge:\To:"), meta, null);
-                    }
-                    else
-                        w.BaseEdge = e;
+                    w.BaseEdge = EdgeForDefaultEditVisualiser(meta);
 
                     dataControl = w;
                 }
