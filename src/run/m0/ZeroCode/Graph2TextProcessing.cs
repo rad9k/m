@@ -607,6 +607,7 @@ namespace m0.ZeroCode
         public int BaseEdgePathLength;
 
         public IList<IEdge> MatchedEdges;
+        public IList<IEdge> MatchedKeywordEdges;
 
         public bool DoKeywordDefinitionContainLocalRoot;
 
@@ -634,6 +635,7 @@ namespace m0.ZeroCode
                 DoKeywordDefinitionContainCRLF = true;
 
             MatchedEdges = new List<IEdge>();
+            MatchedKeywordEdges = new List<IEdge>();
 
             if (processing.DoKeywordDefinitionContainLocalRoot_Dictionary.ContainsKey(KeywordDefinition))
                 DoKeywordDefinitionContainLocalRoot = processing.DoKeywordDefinitionContainLocalRoot_Dictionary[KeywordDefinition];
@@ -657,6 +659,12 @@ namespace m0.ZeroCode
         }
     }
 
+    class KeywordPlaceholderData
+    {
+        public IEdge PatternEdge;
+        public IVertex PatternVertex;
+    }
+
     class VertexData
     {
         public string LinkString;
@@ -674,8 +682,6 @@ namespace m0.ZeroCode
     class KeywordManyRootData
     {
         public IEdge RootEdge;
-        public string QueryString;
-        public int BaseCount;
     }
 
     class Graph2TextProcessing
@@ -717,6 +723,24 @@ namespace m0.ZeroCode
         private readonly getLinkStringProcessing
             linkStringProcessor =
                 new getLinkStringProcessing();
+        private readonly Dictionary<IVertex, IEdge>
+            firstStructuralKeywordEdgeByDefinition =
+                new Dictionary<IVertex, IEdge>(
+                    ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<IVertex, List<IVertex>>
+            keywordDefinitionsByFirstMeta =
+                new Dictionary<IVertex, List<IVertex>>(
+                    ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<IVertex, List<IVertex>>
+            anyMetaKeywordDefinitionsByIsTarget =
+                new Dictionary<IVertex, List<IVertex>>(
+                    ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<IVertex,
+            Dictionary<string, KeywordPlaceholderData>>
+                keywordPlaceholderCache =
+                    new Dictionary<IVertex,
+                        Dictionary<string, KeywordPlaceholderData>>(
+                            ReferenceEqualityComparer.Instance);
 
         public Graph2TextProcessing(IVertex formalTextLanguage)
         {
@@ -726,6 +750,123 @@ namespace m0.ZeroCode
             emptyKeywordVertexList = ZeroCodeUtil.GetFilteredKeywordList(FormalTextLanguage, "$$EmptyKeyword");
 
             dict = DictionariesForFormalTextLanguageFactory.Get(formalTextLanguage);
+
+            BuildKeywordIdentityIndexes();
+        }
+
+        private void BuildKeywordIdentityIndexes()
+        {
+            IVertex keywordsVertex =
+                GraphUtil.GetQueryOutFirst(
+                    FormalTextLanguage,
+                    "Keywords",
+                    null);
+
+            if (keywordsVertex == null)
+                return;
+
+            EdgeQueryResult keywordEdges =
+                GraphUtil.GetQueryOutResult(
+                    keywordsVertex,
+                    "$Keyword",
+                    null);
+
+            for (int index = 0;
+                index < keywordEdges.Count;
+                index++)
+            {
+                IVertex keywordDefinition =
+                    keywordEdges[index].To;
+                IEdge firstStructuralEdge =
+                    GetFirstStructuralKeywordEdge(
+                        keywordDefinition);
+
+                if (firstStructuralEdge == null ||
+                    firstStructuralEdge.Meta == null)
+                    continue;
+
+                if (!IsAnyKeywordMeta(
+                    firstStructuralEdge.Meta))
+                {
+                    AddKeywordToIdentityIndex(
+                        keywordDefinitionsByFirstMeta,
+                        firstStructuralEdge.Meta,
+                        keywordDefinition);
+                    continue;
+                }
+
+                IEdge isEdge =
+                    GraphUtil.GetQueryOutResult(
+                        firstStructuralEdge.To,
+                        "$Is",
+                        null)
+                    .FirstOrDefault;
+
+                if (isEdge?.To != null)
+                    AddKeywordToIdentityIndex(
+                        anyMetaKeywordDefinitionsByIsTarget,
+                        isEdge.To,
+                        keywordDefinition);
+            }
+        }
+
+        private static void AddKeywordToIdentityIndex(
+            Dictionary<IVertex, List<IVertex>> index,
+            IVertex key,
+            IVertex keywordDefinition)
+        {
+            if (!index.TryGetValue(
+                key,
+                out List<IVertex> definitions))
+            {
+                definitions = new List<IVertex>();
+                index.Add(key, definitions);
+            }
+
+            definitions.Add(keywordDefinition);
+        }
+
+        private IEdge GetFirstStructuralKeywordEdge(
+            IVertex keywordDefinition)
+        {
+            if (keywordDefinition == null)
+                return null;
+
+            if (firstStructuralKeywordEdgeByDefinition.TryGetValue(
+                keywordDefinition,
+                out IEdge cached))
+                return cached;
+
+            IEdge firstStructuralEdge = null;
+
+            foreach (IEdge edge in keywordDefinition)
+                if (!ZeroCodeUtil.IsDoubleDolarMeta(edge))
+                {
+                    firstStructuralEdge = edge;
+                    break;
+                }
+
+            firstStructuralKeywordEdgeByDefinition.Add(
+                keywordDefinition,
+                firstStructuralEdge);
+
+            return firstStructuralEdge;
+        }
+
+        private static bool IsAnyKeywordMeta(
+            IVertex meta)
+        {
+            return GraphUtil.GetValueAndCompareStrings(
+                meta,
+                "(?<ANY>)");
+        }
+
+        private static bool IsLastKeywordMeta(
+            IVertex meta)
+        {
+            return GraphUtil.GetValueAndCompareStrings(
+                meta,
+                "(?<LAST>)");
         }
 
         internal bool TryGetImportMetas(
@@ -976,173 +1117,136 @@ namespace m0.ZeroCode
             SourceAppend(" :: ");
         }
 
-        string FindKeywordEdge(string pre, IVertex baseVertex, string toFind, ref IVertex keywordSubVertex)
+        private KeywordPlaceholderData GetKeywordPlaceholderData(
+            IVertex baseVertex,
+            string placeholder)
         {
-            string toAdd = "";
-
-            if (pre != "")
-                toAdd = @"\";
-
-            if (GraphUtil.GetValueAndCompareStrings(baseVertex, toFind))
+            if (!keywordPlaceholderCache.TryGetValue(
+                baseVertex,
+                out Dictionary<string,
+                    KeywordPlaceholderData> placeholders))
             {
-                keywordSubVertex = baseVertex;
-                return pre;
+                placeholders =
+                    new Dictionary<string,
+                        KeywordPlaceholderData>(
+                            StringComparer.Ordinal);
+                keywordPlaceholderCache.Add(
+                    baseVertex,
+                    placeholders);
             }
 
-            foreach (IEdge e in baseVertex.OutEdgesRaw)
-            {
-                if (GraphUtil.GetValueAndCompareStrings(e.To, toFind))
-                {
-                    keywordSubVertex = e.To;
+            if (placeholders.TryGetValue(
+                placeholder,
+                out KeywordPlaceholderData cached))
+                return cached;
 
-                    return pre + toAdd + ZeroCodeCommon.stringToPossiblyEscapedString(dict, e.Meta.Value.ToString()) + ":";
-                }
-
-                if (!VertexOperations.IsLink_OldVersion(e))
-                {
-                    string ret = FindKeywordEdge(pre + toAdd + ZeroCodeCommon.stringToPossiblyEscapedString(dict, e.Meta.Value.ToString()) + ":", e.To, toFind, ref keywordSubVertex);
-
-                    if (ret != null)
-                        return ret;
-                }
-            }
-
-            return null;
+            KeywordPlaceholderData found =
+                FindKeywordPlaceholderData(
+                    baseVertex,
+                    placeholder);
+            placeholders.Add(placeholder, found);
+            return found;
         }
 
-        IEdge GetFirstLevelKeywordEdge(KeywordMatch km, string firstEdgeMetaValue)
+        private static KeywordPlaceholderData
+            FindKeywordPlaceholderData(
+                IVertex baseVertex,
+                string placeholder)
         {
-            if (firstEdgeMetaValue == "") // new :)
-                return km.MatchedEdges.FirstOrDefault();
-
-            string meta = firstEdgeMetaValue.Substring(0, firstEdgeMetaValue.Length - 1);
-
-            IEdge firstEdge = km.MatchedEdges.FirstOrDefault();
-
-            foreach (IEdge e in km.MatchedEdges)
-                if (e.From == firstEdge.From)
-                    if (GraphUtil.GetValueAndCompareStrings(e.Meta, meta)
-                        || meta == "(?<ANY>)"
-                        || meta == "'(?<ANY>)'")
-                        return e;
-
-            return null;
-        }
-
-        IEdge GetKewordEdgeByQuerystring(KeywordMatch km, string queryString)
-        {
-            string firstEdgeQueryPart;
-            string secondQueryPart;
-
-            if (queryString.Contains(@"\"))
-            {
-                int firstSlahPosition;
-
-                if (queryString.StartsWith("(?<ANY>)") || queryString.StartsWith("'(?<ANY>)'")) // special handling of (?<ANY>) first level meta
-                { // XXX 'ANY'
-                    firstSlahPosition = queryString.IndexOf('\\');
-
-                    secondQueryPart = queryString.Substring(firstSlahPosition + 1, queryString.Length - firstSlahPosition - 1);
-
-                    return km.BaseEdge.To.GetAll(false, secondQueryPart).FirstOrDefault();
-                }
-
-                firstSlahPosition = queryString.IndexOf('\\');
-
-                firstEdgeQueryPart = queryString.Substring(0, firstSlahPosition);
-                secondQueryPart = queryString.Substring(firstSlahPosition + 1, queryString.Length - firstSlahPosition - 1);
-
-                IEdge firstLevelKeyworEdge = GetFirstLevelKeywordEdge(km, firstEdgeQueryPart);
-
-                return firstLevelKeyworEdge.To.GetAll(false, secondQueryPart).FirstOrDefault();
-            }
-            else
-                return GetFirstLevelKeywordEdge(km, queryString);
-        }
-
-        IEdge GetKeywordManyRoot(IVertex def, out string keywordManyRootQueryString, out int getKeywordManyRootBaseCount)
-        {
-            KeywordManyRootData cached;
-            if (keywordManyRootDictionary.TryGetValue(def, out cached))
-            {
-                keywordManyRootQueryString = cached.QueryString;
-                getKeywordManyRootBaseCount = cached.BaseCount;
-                return cached.RootEdge;
-            }
-
-            string queryString;
-
-            getKeywordManyRootBaseCount = 0;
-
-            EdgeBase defAsEdge = new EdgeBase(null, null, def);
-
-            IEdge kmrEdge = GetKeywordManyRoot_reccurent("", defAsEdge, out queryString);
-
-            keywordManyRootQueryString = queryString;
-
-            if (kmrEdge == null)
-            {
-                keywordManyRootDictionary.Add(def, new KeywordManyRootData
+            if (GraphUtil.GetValueAndCompareStrings(
+                baseVertex,
+                placeholder))
+                return new KeywordPlaceholderData
                 {
-                    RootEdge = null,
-                    QueryString = keywordManyRootQueryString,
-                    BaseCount = getKeywordManyRootBaseCount
-                });
-                return null;
-            }
+                    PatternVertex = baseVertex
+                };
 
-            int count = 1;
-
-            foreach (IEdge e in kmrEdge.From.OutEdgesRaw)
+            foreach (IEdge edge in baseVertex.OutEdgesRaw)
             {
-                if (e == kmrEdge)
-                {
-                    getKeywordManyRootBaseCount = count;
-                    keywordManyRootDictionary.Add(def, new KeywordManyRootData
+                if (GraphUtil.GetValueAndCompareStrings(
+                    edge.To,
+                    placeholder))
+                    return new KeywordPlaceholderData
                     {
-                        RootEdge = kmrEdge,
-                        QueryString = keywordManyRootQueryString,
-                        BaseCount = getKeywordManyRootBaseCount
-                    });
-                    return kmrEdge;
-                }
+                        PatternEdge = edge,
+                        PatternVertex = edge.To
+                    };
 
-                if (GeneralUtil.CompareStrings(e.Meta, kmrEdge.Meta))
-                    count++;
+                if (!VertexOperations.IsLink_OldVersion(edge))
+                {
+                    KeywordPlaceholderData nested =
+                        FindKeywordPlaceholderData(
+                            edge.To,
+                            placeholder);
+
+                    if (nested != null)
+                        return nested;
+                }
             }
 
-            keywordManyRootDictionary.Add(def, new KeywordManyRootData
-            {
-                RootEdge = null,
-                QueryString = keywordManyRootQueryString,
-                BaseCount = getKeywordManyRootBaseCount
-            });
             return null;
         }
 
-        IEdge GetKeywordManyRoot_reccurent(string path, IEdge baseEdge, out string keywordManyRootQueryString)
+        private static IEdge GetMatchedGraphEdge(
+            KeywordMatch match,
+            IEdge patternEdge,
+            IEdge rootGraphEdge,
+            int startIndex,
+            int endIndex)
         {
-            keywordManyRootQueryString = "";
+            if (patternEdge == null)
+                return rootGraphEdge;
 
+            int count = Math.Min(
+                match.MatchedEdges.Count,
+                match.MatchedKeywordEdges.Count);
+            int lastIndex = Math.Min(endIndex, count);
+
+            for (int index = Math.Max(0, startIndex);
+                index < lastIndex;
+                index++)
+                if (ReferenceEquals(
+                    match.MatchedKeywordEdges[index],
+                    patternEdge))
+                    return match.MatchedEdges[index];
+
+            return null;
+        }
+
+        IEdge GetKeywordManyRoot(IVertex definition)
+        {
+            if (keywordManyRootDictionary.TryGetValue(
+                definition,
+                out KeywordManyRootData cached))
+                return cached.RootEdge;
+
+            IEdge rootEdge =
+                GetKeywordManyRootRecurrent(
+                    new EdgeBase(
+                        null,
+                        null,
+                        definition));
+            keywordManyRootDictionary.Add(
+                definition,
+                new KeywordManyRootData
+                {
+                    RootEdge = rootEdge
+                });
+            return rootEdge;
+        }
+
+        IEdge GetKeywordManyRootRecurrent(
+            IEdge baseEdge)
+        {
             if (GraphUtil.ExistQueryOut(baseEdge.To, "$$KeywordManyRoot", null))
-            //if (baseEdge.To.Get(false, "$$KeywordManyRoot:") != null)
-            {
-                keywordManyRootQueryString = path;
                 return baseEdge;
-            }
-
-            string toAdd;
-
-            if (path == "")
-                toAdd = "";
-            else
-                toAdd = path + "\\";
 
             foreach (IEdge e in baseEdge.To.OutEdgesRaw)
             {
                 if (!VertexOperations.IsLink_OldVersion(e))
                 {
-                    IEdge found = GetKeywordManyRoot_reccurent(toAdd + ZeroCodeCommon.stringToPossiblyEscapedString(dict, e.Meta.ToString()) + ":", e, out keywordManyRootQueryString);
+                    IEdge found =
+                        GetKeywordManyRootRecurrent(e);
 
                     if (found != null)
                         return found;
@@ -1266,11 +1370,9 @@ namespace m0.ZeroCode
                     return AppendImportKeyword(keywordEdge, true, true);
 
 
-                int keywordManyRootBaseCount;
-
-                string keywordManyRootQueryString;
-
-                IEdge keywordManyRoot = GetKeywordManyRoot(km.KeywordDefinition, out keywordManyRootQueryString, out keywordManyRootBaseCount);
+                IEdge keywordManyRoot =
+                    GetKeywordManyRoot(
+                        km.KeywordDefinition);
 
 
                 string sentence = (String)km.KeywordDefinition.Value;
@@ -1358,7 +1460,14 @@ namespace m0.ZeroCode
 
                     wasThereNewLine = ProcessSingleKeywordSentencePart(km, preManySentence, wasThereNewLine, out notInterested, ParentKmHasTabAddingOmmit);
 
-                    wasThereNewLine = ProcessManyKeywordSentencePart(km, manySentenceFirst, manySentenceSecond, keywordManyRoot, keywordManyRootQueryString, keywordManyRootBaseCount, wasThereNewLine, ParentKmHasTabAddingOmmit);
+                    wasThereNewLine =
+                        ProcessManyKeywordSentencePart(
+                            km,
+                            manySentenceFirst,
+                            manySentenceSecond,
+                            keywordManyRoot,
+                            wasThereNewLine,
+                            ParentKmHasTabAddingOmmit);
 
                     ProcessSingleKeywordSentencePart(km, postManySentence, wasThereNewLine, out notInterested, ParentKmHasTabAddingOmmit);
 
@@ -1470,13 +1579,21 @@ namespace m0.ZeroCode
                 }
                 else
                 {
-                    IVertex keywordSubVertex = null;
+                    KeywordPlaceholderData placeholder =
+                        GetKeywordPlaceholderData(
+                            km.KeywordDefinition,
+                            match.Value);
+                    IVertex keywordSubVertex =
+                        placeholder?.PatternVertex;
+                    IEdge e = GetMatchedGraphEdge(
+                        km,
+                        placeholder?.PatternEdge,
+                        km.BaseEdge,
+                        0,
+                        km.MatchedEdges.Count);
 
-                    string queryString = FindKeywordEdge("", km.KeywordDefinition, match.Value, ref keywordSubVertex);
-
-                    IEdge e = GetKewordEdgeByQuerystring(km, queryString);
-
-                    if (VertexOperations.IsLink_OldVersion(e))
+                    if (e != null &&
+                        VertexOperations.IsLink_OldVersion(e))
                         BeenList.Add(e);
 
                     ProcessSentencePart(km, sentence, ref prevPos, ref wasThereNewLine, match, e, ParentKmHasTabAddingOmmit, keywordSubVertex);
@@ -1490,63 +1607,87 @@ namespace m0.ZeroCode
             return wasThereNewLine;
         }
 
-        private bool ProcessManyKeywordSentencePart(KeywordMatch km, string sentenceFirst, string sentenceSecond, IEdge keywordManyRoot, string keywordManyRootQueryString, int keywordManyRootBaseCount, bool wasThereNewLine, bool ParentKmHasTabAddingOmmit)
+        private bool ProcessManyKeywordSentencePart(
+            KeywordMatch km,
+            string sentenceFirst,
+            string sentenceSecond,
+            IEdge keywordManyRoot,
+            bool wasThereNewLine,
+            bool ParentKmHasTabAddingOmmit)
         {
-            int keywordManyRootCount = 0;
-
             bool isFirst = true;
-
             string sentence;
+            int matchedPairCount = Math.Min(
+                km.MatchedEdges.Count,
+                km.MatchedKeywordEdges.Count);
 
-            //bool wasThereNewLine = false;
-
-            IEdge edgeFromKeywordManyRootQueryString = GetKewordEdgeByQuerystring(km, keywordManyRootQueryString);
-
-            if (edgeFromKeywordManyRootQueryString == null)
-                return wasThereNewLine;
-
-            foreach (IEdge ee in edgeFromKeywordManyRootQueryString.From.OutEdgesRaw)
+            for (int rootMatchIndex = 0;
+                rootMatchIndex < matchedPairCount;
+                rootMatchIndex++)
             {
-                if (ee.Meta == keywordManyRoot.Meta)
+                if (!ReferenceEquals(
+                    km.MatchedKeywordEdges[rootMatchIndex],
+                    keywordManyRoot))
+                    continue;
+
+                int nextRootMatchIndex =
+                    rootMatchIndex + 1;
+
+                while (nextRootMatchIndex <
+                    matchedPairCount &&
+                    !ReferenceEquals(
+                        km.MatchedKeywordEdges[
+                            nextRootMatchIndex],
+                        keywordManyRoot))
+                    nextRootMatchIndex++;
+
+                IEdge graphManyRoot =
+                    km.MatchedEdges[rootMatchIndex];
+
+                if (isFirst)
                 {
-                    keywordManyRootCount++;
-
-                    if (keywordManyRootCount >= keywordManyRootBaseCount)
-                    {
-                        if (isFirst)
-                        {
-                            sentence = sentenceFirst;
-                            isFirst = false;
-                        }
-                        else
-                            sentence = sentenceSecond;
-
-                        Regex rgx = KeywordSentencePlaceholderRegex;
-
-                        int prevPos = 0;
-
-                        foreach (Match match in rgx.Matches(sentence))
-                        {
-                            IVertex keywordSubVertex = null;
-
-                            string queryString = FindKeywordEdge("", keywordManyRoot.To, match.Value, ref keywordSubVertex);
-
-                            IEdge e;
-
-                            if (queryString == "")
-                                e = ee;
-                            else
-                                e = ee.To.GetAll(false, queryString).FirstOrDefault();
-
-                            if (VertexOperations.IsLink_OldVersion(ee))
-                                BeenList.Add(ee);
-
-                            ProcessSentencePart(km, sentence, ref prevPos, ref wasThereNewLine, match, e, ParentKmHasTabAddingOmmit, keywordSubVertex);
-                        }
-
-                        SourceAppend(sentence.Substring(prevPos));
-                    }
+                    sentence = sentenceFirst;
+                    isFirst = false;
                 }
+                else
+                    sentence = sentenceSecond;
+
+                int prevPos = 0;
+
+                foreach (Match match in
+                    KeywordSentencePlaceholderRegex.Matches(
+                        sentence))
+                {
+                    KeywordPlaceholderData placeholder =
+                        GetKeywordPlaceholderData(
+                            keywordManyRoot.To,
+                            match.Value);
+                    IVertex keywordSubVertex =
+                        placeholder?.PatternVertex;
+                    IEdge edge = GetMatchedGraphEdge(
+                        km,
+                        placeholder?.PatternEdge,
+                        graphManyRoot,
+                        rootMatchIndex,
+                        nextRootMatchIndex);
+
+                    if (VertexOperations.IsLink_OldVersion(
+                        graphManyRoot))
+                        BeenList.Add(graphManyRoot);
+
+                    ProcessSentencePart(
+                        km,
+                        sentence,
+                        ref prevPos,
+                        ref wasThereNewLine,
+                        match,
+                        edge,
+                        ParentKmHasTabAddingOmmit,
+                        keywordSubVertex);
+                }
+
+                SourceAppend(sentence.Substring(prevPos));
+                rootMatchIndex = nextRootMatchIndex - 1;
             }
 
             return wasThereNewLine;
@@ -1887,75 +2028,198 @@ namespace m0.ZeroCode
 
         public static bool IsKeywordVertexWildcard(IVertex v)
         {
-            if (v.Value == null)
-                return false;
-
-            if (((String)v.Value).StartsWith("(?<"))
-                return true;
-
-            return false;
+            return v?.Value is string value &&
+                value.StartsWith(
+                    "(?<",
+                    StringComparison.Ordinal);
         }
 
         public bool GetGraphMatch(IVertex parentToCheck, IEdge keywordEdge)
         {
+            return GetGraphMatch(
+                parentToCheck,
+                keywordEdge,
+                null);
+        }
+
+        private bool GetGraphMatch(
+            IVertex parentToCheck,
+            IEdge keywordEdge,
+            IVertex expectedLastMeta)
+        {
             if (ZeroCodeUtil.IsDoubleDolarMeta(keywordEdge))
                 return true;
 
-            string searchString_firstPart = ZeroCodeCommon.stringToPossiblyEscapedString(dict, keywordEdge.Meta.ToString());
-            string searchString_secondPart = null;
+            bool isManyRoot =
+                GraphUtil.ExistQueryOut(
+                    keywordEdge.To,
+                    "$$KeywordManyRoot",
+                    null);
+            bool isLocalRoot =
+                GraphUtil.ExistQueryOut(
+                    keywordEdge.To,
+                    "$$LocalRoot",
+                    null);
 
-            if (!IsKeywordVertexWildcard(keywordEdge.To))
-                searchString_secondPart = keywordEdge.To.ToString();
+            object metaQuery = null;
 
-            bool toReturn = false;
+            if (IsLastKeywordMeta(keywordEdge.Meta))
+                metaQuery = expectedLastMeta?.Value;
+            else if (!IsAnyKeywordMeta(keywordEdge.Meta))
+                metaQuery = keywordEdge.Meta?.Value;
 
-            IList<IEdge> searchResults = GraphUtil.GetQueryOut(parentToCheck, searchString_firstPart, searchString_secondPart);
+            object toQuery =
+                IsKeywordVertexWildcard(keywordEdge.To)
+                    ? null
+                    : keywordEdge.To?.Value;
 
-            foreach (IEdge searchResult in searchResults)
-                if (!currentMatchGraphEdgeList.Contains(searchResult))
+            EdgeQueryResult searchResults =
+                GraphUtil.GetQueryOutResult(
+                    parentToCheck,
+                    metaQuery,
+                    toQuery);
+            bool matchedAny = false;
+
+            for (int resultIndex = 0;
+                resultIndex < searchResults.Count;
+                resultIndex++)
+            {
+                IEdge searchResult =
+                    searchResults[resultIndex];
+
+                if (currentMatchGraphEdgeList.Contains(
+                    searchResult))
+                    continue;
+
+                if (!KeywordEdgeMatchesGraphEdge(
+                    keywordEdge,
+                    searchResult,
+                    expectedLastMeta))
+                    continue;
+
+                int checkpoint =
+                    currentMatchGraphEdgeList.Count;
+                AddCurrentKeywordMatch(
+                    keywordEdge,
+                    searchResult);
+
+                if (!KeywordEdgeUsesLinkTarget(
+                    keywordEdge,
+                    searchResult))
                 {
-                    if (!VertexOperations.IsLink_OldVersion(keywordEdge))
-                        foreach (IEdge subKeywordEdge in keywordEdge.To.OutEdgesRaw)
-                            if (!ZeroCodeUtil.IsDoubleDolarMeta(subKeywordEdge)
-                                && GetGraphMatch(searchResult.To, subKeywordEdge) == false)
-                                return false;
+                    bool childrenMatched = true;
 
-                    currentMatchGraphEdgeList.Add(searchResult);
+                    foreach (IEdge subKeywordEdge in
+                        keywordEdge.To.OutEdgesRaw)
+                        if (!ZeroCodeUtil.IsDoubleDolarMeta(
+                            subKeywordEdge) &&
+                            !GetGraphMatch(
+                                searchResult.To,
+                                subKeywordEdge,
+                                null))
+                        {
+                            childrenMatched = false;
+                            break;
+                        }
 
-                    //if (keywordEdge.To.Get(false, "$$KeywordManyRoot:") == null)
-                    if (!GraphUtil.ExistQueryOut(keywordEdge.To, "$$KeywordManyRoot", null))
-                        return true;
-                    else
-                        toReturn = true;
+                    if (!childrenMatched)
+                    {
+                        RollbackCurrentKeywordMatch(
+                            checkpoint);
+                        continue;
+                    }
                 }
 
-            //if (keywordEdge.To.Get(false, "$$KeywordManyRoot:") != null || keywordEdge.To.Get(false, "$$LocalRoot:") != null)
-            if (GraphUtil.ExistQueryOut(keywordEdge.To, "$$KeywordManyRoot", null)
-                || GraphUtil.ExistQueryOut(keywordEdge.To, "$$LocalRoot", null))
-                return true;
+                matchedAny = true;
 
-            return toReturn;
+                if (!isManyRoot)
+                    return true;
+            }
+
+            return matchedAny ||
+                isManyRoot ||
+                isLocalRoot;
         }
 
         List<IEdge> currentMatchGraphEdgeList;
+        List<IEdge> currentMatchKeywordEdgeList;
 
-        public IList<IEdge> MatchGraphs_import(IEdge edgeToCheck)
+        private static bool KeywordEdgeMatchesGraphEdge(
+            IEdge keywordEdge,
+            IEdge graphEdge,
+            IVertex expectedLastMeta)
         {
-            // IEdge secondEdge = edgeToCheck.From.GetAll(false, ZeroCodeCommon.stringToPossiblyEscapedString(dict, edgeToCheck.To.ToString()) + ":").FirstOrDefault();
+            if (keywordEdge == null ||
+                graphEdge == null)
+                return false;
 
-            IEdge secondEdge = GraphUtil.GetQueryOutFirstEdge(edgeToCheck.From, ZeroCodeCommon.stringToPossiblyEscapedString(dict, edgeToCheck.To.ToString()), null);
-
-            if (secondEdge != null)
+            if (IsLastKeywordMeta(keywordEdge.Meta))
             {
-                foreach (IEdge e in edgeToCheck.To.OutEdgesRaw)
-                    currentMatchGraphEdgeList.Add(e);
-
-                currentMatchGraphEdgeList.Add(secondEdge);
-
-                return currentMatchGraphEdgeList;
+                if (expectedLastMeta == null ||
+                    !ReferenceEquals(
+                        graphEdge.Meta,
+                        expectedLastMeta))
+                    return false;
             }
+            else if (!IsAnyKeywordMeta(keywordEdge.Meta) &&
+                !ReferenceEquals(
+                    graphEdge.Meta,
+                    keywordEdge.Meta))
+                return false;
 
-            return null;
+            if (IsKeywordVertexWildcard(
+                keywordEdge.To))
+                return true;
+
+            if (KeywordEdgeUsesLinkTarget(
+                keywordEdge,
+                graphEdge))
+                return ReferenceEquals(
+                    graphEdge.To,
+                    keywordEdge.To);
+
+            return GraphUtil.GetValueAndCompareStrings(
+                graphEdge.To,
+                keywordEdge.To);
+        }
+
+        private static bool KeywordEdgeUsesLinkTarget(
+            IEdge keywordEdge,
+            IEdge graphEdge)
+        {
+            if (IsAnyKeywordMeta(keywordEdge.Meta) ||
+                IsLastKeywordMeta(keywordEdge.Meta))
+                return VertexOperations.IsLink_OldVersion(
+                    graphEdge);
+
+            return VertexOperations.IsLink_OldVersion(
+                keywordEdge);
+        }
+
+        private void AddCurrentKeywordMatch(
+            IEdge keywordEdge,
+            IEdge graphEdge)
+        {
+            currentMatchKeywordEdgeList.Add(keywordEdge);
+            currentMatchGraphEdgeList.Add(graphEdge);
+        }
+
+        private void RollbackCurrentKeywordMatch(
+            int checkpoint)
+        {
+            int removeCount =
+                currentMatchGraphEdgeList.Count -
+                checkpoint;
+
+            if (removeCount <= 0)
+                return;
+
+            currentMatchGraphEdgeList.RemoveRange(
+                checkpoint,
+                removeCount);
+            currentMatchKeywordEdgeList.RemoveRange(
+                checkpoint,
+                removeCount);
         }
 
         public IList<IEdge> MatchGraphs(IEdge edgeToCheck, IVertex keywordToCompare, out string newValueString)
@@ -1963,68 +2227,76 @@ namespace m0.ZeroCode
             newValueString = null;
 
             currentMatchGraphEdgeList = new List<IEdge>();
+            currentMatchKeywordEdgeList =
+                new List<IEdge>();
 
-            IList<IEdge> firstMatchingEdgesInGraphToCompare;
+            IEdge firstKeywordEdge =
+                GetFirstStructuralKeywordEdge(
+                    keywordToCompare);
 
-            firstMatchingEdgesInGraphToCompare = GraphUtil.GetQueryOut(keywordToCompare, edgeToCheck.Meta.ToString(), null);
+            if (firstKeywordEdge == null ||
+                !KeywordEdgeMatchesGraphEdge(
+                    firstKeywordEdge,
+                    edgeToCheck,
+                    null))
+                return currentMatchGraphEdgeList;
 
-            IEdge firstMatchEdgeInGraphToCompare = null;
+            AddCurrentKeywordMatch(
+                firstKeywordEdge,
+                edgeToCheck);
 
-            foreach (IEdge e in firstMatchingEdgesInGraphToCompare)
-                if (firstMatchEdgeInGraphToCompare == null)
-                {
-                    if (IsKeywordVertexWildcard(e.To))
-                        firstMatchEdgeInGraphToCompare = e;
-                    else
-                        if (GraphUtil.GetValueAndCompareStrings(edgeToCheck.To, (String)e.To.Value))
-                            firstMatchEdgeInGraphToCompare = e;
-                }
+            if (IsAnyKeywordMeta(
+                firstKeywordEdge.Meta) &&
+                GraphUtil.GetValueAndCompareStrings(
+                    firstKeywordEdge.To,
+                    "(?<ANY>)") &&
+                edgeToCheck.To?.Value != null)
+                newValueString =
+                    edgeToCheck.To.Value.ToString();
 
-            if (firstMatchEdgeInGraphToCompare == null) // lets try with (?<ANY>) @ meta
+            if (!KeywordEdgeUsesLinkTarget(
+                firstKeywordEdge,
+                edgeToCheck))
+                foreach (IEdge nestedKeywordEdge in
+                    firstKeywordEdge.To.OutEdgesRaw)
+                    if (!ZeroCodeUtil.IsDoubleDolarMeta(
+                        nestedKeywordEdge) &&
+                        !GetGraphMatch(
+                            edgeToCheck.To,
+                            nestedKeywordEdge,
+                            null))
+                        return null;
+
+            bool isNamedImport =
+                ReferenceEquals(
+                    keywordToCompare,
+                    dict.Import?.keywordVertex) ||
+                ReferenceEquals(
+                    keywordToCompare,
+                    dict.ImportMeta?.keywordVertex);
+
+            foreach (IEdge keywordEdge in
+                keywordToCompare)
             {
-                firstMatchingEdgesInGraphToCompare = GraphUtil.GetQueryOut(keywordToCompare, "(?<ANY>)", null);
+                if (ReferenceEquals(
+                    keywordEdge,
+                    firstKeywordEdge) ||
+                    ZeroCodeUtil.IsDoubleDolarMeta(
+                        keywordEdge))
+                    continue;
 
-                if (firstMatchingEdgesInGraphToCompare.Count() > 0)
-                {
-                    IEdge e = firstMatchingEdgesInGraphToCompare.FirstOrDefault();
+                IVertex expectedLastMeta =
+                    isNamedImport &&
+                    IsLastKeywordMeta(
+                        keywordEdge.Meta)
+                        ? edgeToCheck.To
+                        : null;
 
-                    if (IsKeywordVertexWildcard(e.To))
-                    {
-                        firstMatchEdgeInGraphToCompare = e;
-
-                        if (GeneralUtil.CompareStrings(e.To, "(?<ANY>)") && edgeToCheck.To.Value != null) // we are going to have newValueKeyword here :)
-                            newValueString = edgeToCheck.To.Value.ToString();
-                    }
-                    else
-                        if (GraphUtil.GetValueAndCompareStrings(edgeToCheck.To, (String)e.To.Value))
-                            firstMatchEdgeInGraphToCompare = e;
-                }
-            }
-
-            if (firstMatchEdgeInGraphToCompare != null)
-            {
-                currentMatchGraphEdgeList.Add(edgeToCheck);
-
-                // if this is $ImportMeta or $Import we will handle it separetly
-
-                if (keywordToCompare == dict.Import.keywordVertex
-                    || keywordToCompare == dict.ImportMeta.keywordVertex)
-                    return MatchGraphs_import(edgeToCheck);
-
-                foreach (IEdge keywordEdge in keywordToCompare)
-                //if (!IsLink(keywordEdge))
-                {
-                    if (keywordEdge == firstMatchEdgeInGraphToCompare)
-                    {
-                        foreach (IEdge keywordEdgeNested in firstMatchEdgeInGraphToCompare.To.OutEdgesRaw)
-                            // if (!IsLink(keywordEdgeNested))
-                            if (GetGraphMatch(edgeToCheck.To, keywordEdgeNested) == false)
-                                return null;
-                    }
-                    else
-                        if (GetGraphMatch(edgeToCheck.From, keywordEdge) == false)
-                            return null;
-                }
+                if (!GetGraphMatch(
+                    edgeToCheck.From,
+                    keywordEdge,
+                    expectedLastMeta))
+                    return null;
             }
 
             return currentMatchGraphEdgeList;
@@ -2046,13 +2318,15 @@ namespace m0.ZeroCode
 
         public void CheckVertexIfItMachesAnyKeywordGraphs(IEdge edgeToCheck, string path, IEdge edgeToCheck_parent)
         {
-            string edgeToCheckMetaValue = edgeToCheck.Meta.Value.ToString();
-
             bool found = false;
 
-            if (dict.firstEdge2KeywordVertex.ContainsKey(edgeToCheckMetaValue))
+            if (edgeToCheck.Meta != null &&
+                keywordDefinitionsByFirstMeta.TryGetValue(
+                    edgeToCheck.Meta,
+                    out List<IVertex> keywordDefinitions))
             {
-                foreach (IVertex keywordTo in dict.firstEdge2KeywordVertex[edgeToCheckMetaValue])
+                foreach (IVertex keywordTo in
+                    keywordDefinitions)
                 {
                     if (CheckMatchForKeywordAndAddKeywordMatchIfThereIsMatch(edgeToCheck, path, edgeToCheck_parent, keywordTo))
                         found = true;
@@ -2062,15 +2336,27 @@ namespace m0.ZeroCode
 
             if (!found)
             {
-                IList<IEdge> isEdges = GraphUtil.GetQueryOut(edgeToCheck.To, "$Is", null);
+                EdgeQueryResult isEdges =
+                    GraphUtil.GetQueryOutResult(
+                        edgeToCheck.To,
+                        "$Is",
+                        null);
 
-                foreach (IEdge isEdge in isEdges)
+                for (int isEdgeIndex = 0;
+                    isEdgeIndex < isEdges.Count;
+                    isEdgeIndex++)
                 {
-                    string isEdgeToValue = isEdge.To.Value.ToString();
+                    IEdge isEdge =
+                        isEdges[isEdgeIndex];
 
-                    if (dict.firstEdgeANYIs2KeywordVertex.ContainsKey(isEdgeToValue))
+                    if (isEdge.To != null &&
+                        anyMetaKeywordDefinitionsByIsTarget.TryGetValue(
+                            isEdge.To,
+                            out List<IVertex>
+                                anyMetaKeywordDefinitions))
                     {
-                        foreach (IVertex keywordTo in dict.firstEdgeANYIs2KeywordVertex[isEdgeToValue])
+                        foreach (IVertex keywordTo in
+                            anyMetaKeywordDefinitions)
                         {
                             CheckMatchForKeywordAndAddKeywordMatchIfThereIsMatch(edgeToCheck, path, edgeToCheck_parent, keywordTo);
                         }
@@ -2113,9 +2399,16 @@ namespace m0.ZeroCode
                 if (!GraphUtil.GetValueAndCompareStrings(edgeToCheck.Meta, "$Empty") && match.DoKeywordDefinitionContainStartInLocalRoot)
                     match.IsStartInLocalRoot = true; // XXX this is done for "a"\
 
-                foreach (IEdge e in matchedEdges)
+                for (int matchedEdgeIndex = 0;
+                    matchedEdgeIndex < matchedEdges.Count;
+                    matchedEdgeIndex++)
                 {
+                    IEdge e =
+                        matchedEdges[matchedEdgeIndex];
                     match.MatchedEdges.Add(e);
+                    match.MatchedKeywordEdges.Add(
+                        currentMatchKeywordEdgeList[
+                            matchedEdgeIndex]);
 
                     if (KeywordMatchedSubGraphEdges.ContainsKey(e))
                     {
