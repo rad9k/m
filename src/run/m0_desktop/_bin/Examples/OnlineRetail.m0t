@@ -15,7 +15,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@$BusinessIdShortName :: "order">
 				association "Product" @OnlineRetail\OnlineRetailModel\Product "0":"-1"
 				association "State" @OnlineRetail\OnlineRetailModel\OrderState
-				aggregation "Payment" @OnlineRetail\OnlineRetailModel\Payment
+				aggregation "Payment" @OnlineRetail\OnlineRetailModel\Payment "0":"-1"
 				association "Address" @OnlineRetail\OnlineRetailModel\Address
 			class "User"
 				attribute "BusinessID" @String
@@ -800,7 +800,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
 					<@Position :: "">
 						<@$Is :: @UX\Position>
-						<@X :: "2313.329999999999">
+						<@X :: "2313.3299999999995">
 						<@Y :: "207.17999999999995">
 					<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\Class>
 					<@ShowMeta :: "False">
@@ -1582,7 +1582,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 							order\State = @@OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
 
-							return sum
+							return "OK"
 
 					return "ERROR"
 		<@UX\UXContainer :: "OnlineRetail">

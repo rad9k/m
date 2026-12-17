@@ -168,26 +168,26 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Description :: "Undated weekly planner with goal tracking and a ribbon bookmark.">
 			<@User :: "">
 				<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\User>
-				<@BusinessID :: "urn:m0:user:01a257b6-bce2-7d14-b106-7eb508b44ebe">
+				<@BusinessID :: "urn:m0:user:01a284a2-6985-7402-a360-d3b355a437f4">
 				<@Name :: "John">
 				<@Surname :: "Brown">
 				<@Email :: "john.brown@gmail.com">
-				<@PasswordHash :: "pbkdf2-sha256$600000$tHjGzQ0VwruxjHWSx61L+w==$+EWHQOIuKZNgi+6RRVZr4a8KPw4ULfbyigg1C0FdVqw=">
+				<@PasswordHash :: "pbkdf2-sha256$600000$jiLR9y6ZYZsHoswAZEyLMA==$dexyYGJiEOsxSHwFwOjRU4ZsvZVpUtPJOpc9UyPoetg=">
 				<@Token :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
-					<@TokenString :: "token_K7xEUP2JlZuknleF1ll5vTM2pjKCg6w-aRL2jMJlk-E">
+					<@TokenString :: "token_ArE8pO9G09nF41DxdF1_WPyeqJZHWQZ5-elH_vmul6s">
 					<@Expiry :: "">
 						<@$Is :: @DateTime>
 						<@Year :: "2026">
 						<@Month :: "12">
-						<@Day :: "9">
-						<@Hour :: "0">
-						<@Minute :: "12">
-						<@Second :: "4">
-						<@Millisecond :: "705">
+						<@Day :: "17">
+						<@Hour :: "17">
+						<@Minute :: "32">
+						<@Second :: "46">
+						<@Millisecond :: "241">
 				<@Address :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Address>
-					<@BusinessID :: "urn:m0:address:01a257b6-c1e2-71e8-aa1a-59f78aab5e01">
+					<@BusinessID :: "urn:m0:address:01a284a2-6a26-749a-8895-940529037074">
 					<@AddressLine1 :: "42 Kensington Park Road">
 					<@AddressLine2 :: "">
 					<@PostalCode :: "W11 3BU">
@@ -195,185 +195,106 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Country :: "United Kingdom">
 				<@PaymentMethod :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a257b6-c1e3-76a4-8dde-4ba0a1f1f187">
+					<@BusinessID :: "urn:m0:pay_method:01a284a2-6a26-74a2-87d5-d5aa2734fefb">
 					<@Owner :: "John Brown">
 					<@NumberLast4 :: "5432">
 					<@ExpiryMonth :: "1">
 					<@ExpiryYear :: "2030">
-					<@Brand :: @$Empty>
+					<@Brand :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardBrand\Visa>
 					<@ProviderToken :: "pm_1Q4k9L2eZvKYlo2C8xYz9AbC">
 					<@ProviderCustomerId :: "cus_R9x8K2mPqL0vWz">
 				<@PaymentMethod :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\PayPalPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a257b6-c1e4-7624-9ccf-b933ede32778">
+					<@BusinessID :: "urn:m0:pay_method:01a284a2-6a27-735d-90fa-7c31c04e5557">
 					<@Email :: "e-mail">
 					<@PayerId :: "BygeLlrpZF">
 				<@Order :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Order>
 					<@Payment :: "">
-					<@BusinessID :: "urn:m0:order:01a257b6-c1e5-7f2f-ac38-2706783327ea">
+					<@BusinessID :: "urn:m0:order:01a284a2-6a27-75e3-923d-690a5f7eb33e">
+					<@Address :: @OnlineRetailDB\MyShop\User:\Address:>
+					<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Product :: @OnlineRetailDB\MyShop\Category:<<"1">>\Product:<<"3">>>
 					<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Product :: @OnlineRetailDB\MyShop\Category:<<"3">>\Product:<<"2">>>
 					<@Payment :: "">
 						<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Payment>
-						<@BusinessID :: "urn:m0:payment:01a257b6-c1e9-7fe4-8a21-0a9ecb87f0a8">
+						<@BusinessID :: "urn:m0:payment:01a284a2-6a3a-79a4-9892-1119fcabfdf0">
 						<@PaymentStartedTimestamp :: "">
 							<@$Is :: @DateTime>
 							<@Year :: "2026">
 							<@Month :: "12">
-							<@Day :: "8">
-							<@Hour :: "23">
-							<@Minute :: "12">
-							<@Second :: "4">
-							<@Millisecond :: "713">
+							<@Day :: "17">
+							<@Hour :: "16">
+							<@Minute :: "32">
+							<@Second :: "46">
+							<@Millisecond :: "266">
 						<@PaymentSuccededTimestamp :: "">
 							<@$Is :: @DateTime>
 							<@Year :: "2026">
 							<@Month :: "12">
-							<@Day :: "8">
-							<@Hour :: "23">
-							<@Minute :: "12">
-							<@Second :: "4">
-							<@Millisecond :: "713">
+							<@Day :: "17">
+							<@Hour :: "16">
+							<@Minute :: "32">
+							<@Second :: "46">
+							<@Millisecond :: "266">
 						<@Ammount :: "164">
 						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
-					state "PaymentCompleted"
-						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
-					<@Address :: @OnlineRetailDB\MyShop\User:\Address:<<"2">>>
+					<@Payment :: "">
+						<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Payment>
+						<@BusinessID :: "urn:m0:payment:01a284af-7ac8-7acc-a4fc-02878ea3c353">
+						<@PaymentStartedTimestamp :: "">
+							<@$Is :: @DateTime>
+							<@Year :: "2026">
+							<@Month :: "12">
+							<@Day :: "17">
+							<@Hour :: "16">
+							<@Minute :: "47">
+							<@Second :: "2">
+							<@Millisecond :: "473">
+						<@PaymentSuccededTimestamp :: "">
+							<@$Is :: @DateTime>
+							<@Year :: "2026">
+							<@Month :: "12">
+							<@Day :: "17">
+							<@Hour :: "16">
+							<@Minute :: "47">
+							<@Second :: "2">
+							<@Millisecond :: "473">
+						<@Ammount :: "164">
+						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
+					<@Payment :: "">
+						<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Payment>
+						<@BusinessID :: "urn:m0:payment:01a284b3-7ba8-72a0-ab98-f8bdb9ff977c">
+						<@PaymentStartedTimestamp :: "">
+							<@$Is :: @DateTime>
+							<@Year :: "2026">
+							<@Month :: "12">
+							<@Day :: "17">
+							<@Hour :: "16">
+							<@Minute :: "51">
+							<@Second :: "24">
+							<@Millisecond :: "840">
+						<@PaymentSuccededTimestamp :: "">
+							<@$Is :: @DateTime>
+							<@Year :: "2026">
+							<@Month :: "12">
+							<@Day :: "17">
+							<@Hour :: "16">
+							<@Minute :: "51">
+							<@Second :: "24">
+							<@Millisecond :: "840">
+						<@Ammount :: "164">
+						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
+					state @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
 				<@Token :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
-					<@TokenString :: "token_8d64rmwtbiF8Yt91VwdkJ4lUnlo-V20nOPvfjgtc-z8">
+					<@TokenString :: "token_CWmiqPY6DdYcqscbmZ7VUAeQ_pFzVefef99Z61Cmsx8">
 					<@Expiry :: "">
 						<@$Is :: @DateTime>
 						<@Year :: "2026">
 						<@Month :: "12">
-						<@Day :: "9">
-						<@Hour :: "0">
-						<@Minute :: "16">
-						<@Second :: "17">
-						<@Millisecond :: "339">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a257bb-824d-7e3a-8354-c0dff6b36f0d">
-					<@Owner :: "o">
-					<@NumberLast4 :: "n">
-					<@ExpiryMonth :: "1">
-					<@ExpiryYear :: "2">
-					<@Brand :: @$Empty>
-					<@ProviderToken :: "p">
-					<@ProviderCustomerId :: "i">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@Brand :: @$Empty>
-					<@BusinessID :: "urn:m0:pay_method:01a257bc-26bd-7888-a3da-0a0b4575ca47">
-					<@Owner :: "o">
-					<@NumberLast4 :: "n">
-					<@ExpiryMonth :: "1">
-					<@ExpiryYear :: "2">
-					<@ProviderToken :: "p">
-					<@ProviderCustomerId :: "i">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@Brand :: @$Empty>
-					<@BusinessID :: "urn:m0:pay_method:01a257c1-045c-7483-a4b2-9fa3e0245994">
-					<@Owner :: "o">
-					<@NumberLast4 :: "n">
-					<@ExpiryMonth :: "1">
-					<@ExpiryYear :: "2">
-					<@ProviderToken :: "p">
-					<@ProviderCustomerId :: "i">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@Brand :: @$Empty>
-					<@BusinessID :: "urn:m0:pay_method:01a257c1-b9ee-718b-a54f-d495ee9ab9fa">
-					<@Owner :: "o">
-					<@NumberLast4 :: "n">
-					<@ExpiryMonth :: "1">
-					<@ExpiryYear :: "2">
-					<@ProviderToken :: "p">
-					<@ProviderCustomerId :: "i">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a257c2-3ae2-723b-b512-6c3953d1384c">
-					<@Owner :: "o">
-					<@NumberLast4 :: "n">
-					<@ExpiryMonth :: "1">
-					<@ExpiryYear :: "2">
-					<@Brand :: @$Empty>
-					<@ProviderToken :: "p">
-					<@ProviderCustomerId :: "i">
-				<@Token :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
-					<@TokenString :: "token_XPKiur6TLv1uV3JUb75zneZNF566U9AOZKqmtgwd0bg">
-					<@Expiry :: "">
-						<@$Is :: @DateTime>
-						<@Year :: "2026">
-						<@Month :: "12">
-						<@Day :: "9">
-						<@Hour :: "0">
-						<@Minute :: "30">
-						<@Second :: "40">
-						<@Millisecond :: "588">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a257c8-21f0-78ce-b53b-51631b8d5e00">
-					<@Owner :: "string">
-					<@NumberLast4 :: "string">
-					<@ExpiryMonth :: "0">
-					<@ExpiryYear :: "0">
-					<@Brand :: @$Empty>
-					<@ProviderToken :: "string">
-					<@ProviderCustomerId :: "string">
-					"CompletingOrder"
-						<@$Is :: @Automata\State>
-						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
-				<@Token :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
-					<@TokenString :: "token_6yEs1IcSkxB7RbIExWwm-mGQMfzPnZxZwYYepeI5guI">
-					<@Expiry :: "">
-						<@$Is :: @DateTime>
-						<@Year :: "2026">
-						<@Month :: "12">
-						<@Day :: "9">
+						<@Day :: "17">
 						<@Hour :: "17">
-						<@Minute :: "25">
-						<@Second :: "56">
-						<@Millisecond :: "391">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a25b6b-18f3-78de-bf2e-c62fba25472d">
-					<@Owner :: "string">
-					<@NumberLast4 :: "string">
-					<@ExpiryMonth :: "0">
-					<@ExpiryYear :: "0">
-					<@Brand :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardBrand\Visa>
-					<@ProviderToken :: "string">
-					<@ProviderCustomerId :: "string">
-					"CompletingOrder"
-						<@$Is :: @Automata\State>
-						transition @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted
-				<@Token :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
-					<@TokenString :: "token_BLE9zxoqKssA9ZsBGFRi41zpdiwmFjFcKHeGR9KkI8M">
-					<@Expiry :: "">
-						<@$Is :: @DateTime>
-						<@Year :: "2026">
-						<@Month :: "12">
-						<@Day :: "11">
-						<@Hour :: "1">
-						<@Minute :: "45">
-						<@Second :: "29">
-						<@Millisecond :: "157">
-				<@PaymentMethod :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\PayPalPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a26259-6af3-773e-bb12-9b8a6f000a60">
-					<@Email :: "e">
-					<@PayerId :: "p">
-				<@Address :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Address>
-					<@BusinessID :: "urn:m0:address:01a2625f-7cd7-719a-a725-275d0549e799">
-					<@AddressLine1 :: "string">
-					<@AddressLine2 :: "string">
-					<@PostalCode :: "string">
-					<@City :: "string">
-					<@Country :: "string">
+						<@Minute :: "41">
+						<@Second :: "27">
+						<@Millisecond :: "918">
 		<@Model :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel>
