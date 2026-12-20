@@ -312,75 +312,36 @@ namespace m0.ZeroCode
 
                 string s = "";
                 if (edgesList.Count > 0)
-                    s = GetStringFromEdgesList(dict, zcg2sp, edgesList, false, false);
+                    s = zcg2sp.KeepRootLinkUnambiguous(
+                        GetStringFromEdgesList(dict, zcg2sp, edgesList, false, false), Vertex);
 
                 checkIfNewBest(edgesList.Count, false, s);
 
                 return;
             }
 
-            if (zcg2sp.TryGetImportMetas(
-                v,
-                out IList<IVertex> importMetas))
+            if (zcg2sp.TryGetImports(v, out List<ImportScope.Binding> imports))
             {
-                foreach (IVertex ikv in importMetas)
-                        if (GeneralUtil.CompareStrings(ikv.Value, "$ImportDirect"))
-                        {
-                            if (edgesList.Count > 0)
-                            {
-                                string s = GetStringFromEdgesList(dict, zcg2sp, edgesList, false, true);
+                foreach (ImportScope.Binding import in imports)
+                {
+                    if (edgesList.Count == 0)
+                        continue;
 
-                                if (ImportLinkResolvesToTarget(s, true, false, v))
-                                {
-                                    isMetaDirect = false;
+                    bool direct = ImportScope.IsDirect(import.ImportKind);
+                    bool isMeta = ImportScope.IsMeta(import.ImportKind);
+                    string candidate = GetStringFromEdgesList(dict, zcg2sp, edgesList, isMeta, true);
+                    if (!direct)
+                        candidate = ZeroCodeCommon.stringToPossiblyEscapedString(dict, import.Alias)
+                            + dict.QuerySlash + candidate;
 
-                                    checkIfNewBest(edgesList.Count, false, s);
-
-                                    return;
-                                }
-                            }
-                        }
-                        else if (GeneralUtil.CompareStrings(ikv.Value, "$ImportDirectMeta"))
-                        {
-                            if (edgesList.Count > 0)
-                            {
-                                string s = GetStringFromEdgesList(dict, zcg2sp, edgesList, true, true);
-
-                                if (ImportLinkResolvesToTarget(s, true, true, v))
-                                {
-                                    isMetaDirect = true;
-
-                                    checkIfNewBest(edgesList.Count, true, s);
-
-                                    return;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            bool isMeta = false;
-
-                            //if (ikv.Get(false, @"$Is:$ImportMeta") != null)
-                            if (GraphUtil.ExistQueryOut(ikv, "$Is", "$ImportMeta"))
-                                isMeta = true;
-
-                            IEdge ee = new EdgeBase(null, ikv, null);
-                            edgesList.Add(ee);
-                            string s = GetStringFromEdgesList(dict, zcg2sp, edgesList, isMeta, true);
-                            int candidateLength = edgesList.Count;
-                            edgesList.RemoveAt(edgesList.Count - 1);
-
-                            if (ImportLinkResolvesToTarget(s, false, isMeta, null))
-                            {
-                                isMetaDirect = isMeta;
-
-                                checkIfNewBest(candidateLength, isMeta, s);
-
-                                return;
-                            }
-                        }
-
+                    if (zcg2sp.ImportLinkResolvesToTarget(candidate, Vertex) &&
+                        checkIfNewBest(edgesList.Count + (direct ? 0 : 1), isMeta, candidate))
+                    {
+                        isMetaDirect = isMeta;
+                        return;
+                    }
                 }
+            }
 
             linkBeenList.Add(v);
 
@@ -406,60 +367,7 @@ namespace m0.ZeroCode
             linkBeenList.Remove(v);
         }
 
-        bool ImportLinkResolvesToTarget(
-            string candidate,
-            bool isDirect,
-            bool isMeta,
-            IVertex directImportRoot)
-        {
-            if (string.IsNullOrEmpty(candidate) || dict == null)
-                return false;
-
-            IVertex resolved = isDirect
-                ? ResolveDirectImport(directImportRoot, candidate, isMeta)
-                : ResolveNamedImport(candidate, isMeta);
-
-            return ReferenceEquals(resolved, Vertex);
-        }
-
-        IVertex ResolveDirectImport(
-            IVertex importRoot,
-            string candidate,
-            bool isMeta)
-        {
-            if (importRoot == null)
-                return null;
-
-            if (isMeta)
-                return importRoot.Get(false, candidate);
-
-            return importRoot.Get(true, candidate);
-        }
-
-        IVertex ResolveNamedImport(string candidate, bool isMeta)
-        {
-            ZeroCodeUtil.GetQueryFirstAndSecondPart(
-                dict,
-                candidate,
-                out string firstPart,
-                out string secondPart);
-
-            if (secondPart == null || firstPart == null)
-                return null;
-
-            IVertex importRoot = isMeta
-                ? dict.importMetaList.Get(false, firstPart + ":")
-                : dict.importList.Get(false, firstPart + ":");
-
-            if (importRoot == null)
-                return null;
-
-            return isMeta
-                ? importRoot.Get(false, secondPart)
-                : importRoot.Get(true, secondPart);
-        }
-
-        private void checkIfNewBest(int candidateLength, bool _isMetaDirect, string returnedLink)
+        private bool checkIfNewBest(int candidateLength, bool _isMetaDirect, string returnedLink)
         {
             if (returnedLink != null)
             {
@@ -508,8 +416,11 @@ namespace m0.ZeroCode
                     shortestLink = returnedLink;
                     //shortestLinkLength = shortestLink.Length;
                     shortestLinkLength = candidateLength; // worse approach
+                    return true;
                 }
             }
+
+            return false;
         }
     }
 
@@ -700,11 +611,8 @@ namespace m0.ZeroCode
 
         public StringBuilder Source;
 
-        public IDictionary<IVertex, IList<IVertex>> Imports;
-        private IDictionary<IVertex, IList<IVertex>>
-            reverseImportSource;
-        private Dictionary<IVertex, IList<IVertex>>
-            importMetasByVertex;
+        private ImportScope importScope;
+        private Dictionary<IVertex, List<ImportScope.Binding>> importsByTarget;
 
         public IDictionary<IVertex, VertexData> VerticesDictionary;
         public IDictionary<IVertex, VertexData> SubGraphVerticesDictionary;
@@ -869,53 +777,63 @@ namespace m0.ZeroCode
                 "(?<LAST>)");
         }
 
-        internal bool TryGetImportMetas(
-            IVertex vertex,
-            out IList<IVertex> importMetas)
+        internal bool TryGetImports(IVertex vertex, out List<ImportScope.Binding> imports)
         {
-            importMetas = null;
-
-            if (!ReferenceEquals(
-                    reverseImportSource,
-                    Imports))
-            {
-                BuildReverseImportDictionary();
-            }
-
-            return importMetasByVertex != null &&
-                importMetasByVertex.TryGetValue(
-                    vertex,
-                    out importMetas);
+            return importsByTarget.TryGetValue(vertex, out imports);
         }
 
-        private void BuildReverseImportDictionary()
+        internal bool ImportLinkResolvesToTarget(string candidate, IVertex target)
         {
-            reverseImportSource = Imports;
-            importMetasByVertex =
-                new Dictionary<IVertex,
-                    IList<IVertex>>(
-                        ReferenceEqualityComparer.Instance);
+            return candidate.Length != 0 &&
+                importScope.Resolve(candidate, out IVertex resolved) == ImportScope.Resolution.Found &&
+                ReferenceEquals(resolved, target);
+        }
 
-            if (Imports == null)
-                return;
+        internal string KeepRootLinkUnambiguous(string query, IVertex target, IVertex localParent = null)
+        {
+            if (!importScope.HasScopedImports || query.Length == 0)
+                return query;
 
-            foreach (KeyValuePair<IVertex,
-                IList<IVertex>> import in Imports)
-                foreach (IVertex importedVertex in
-                    import.Value)
+            ImportScope.Resolution resolution = importScope.Resolve(query, out IVertex resolved);
+            bool importShadowsRoot = resolution == ImportScope.Resolution.Ambiguous ||
+                (resolution == ImportScope.Resolution.Found && !ReferenceEquals(resolved, target));
+            if (!importShadowsRoot && !IsShadowedByLocalName(query, target, localParent))
+                return query;
+
+            // A named import can shadow even a path whose first segment is a
+            // child of the graph root. Emit an explicit root link only if needed.
+            if (ReferenceEquals(MinusZero.Instance.Root.Get(false, query), target))
+                return importScope.MakeRootLink(query);
+
+            return query;
+        }
+
+        private static bool IsShadowedByLocalName(string query, IVertex target, IVertex localParent)
+        {
+            IVertex local = Text2GraphProcessing.ResolveLinkInParent(localParent, query, generating: true);
+            return local != null && !ReferenceEquals(local, target);
+        }
+
+        private void IndexImports()
+        {
+            // Text2Graph reads declarations throughout the supplied text, including
+            // ones below the fragment root. They can shadow an inherited shortcut.
+            foreach (KeywordMatch match in KeywordMatchedSubGraphEdges.Values.Distinct())
+                if (TryGetKeywordImport(match, out ImportScope.Kind kind, out string alias, out IVertex target))
+                    importScope.AddLocal(kind, alias, target);
+
+            importsByTarget = new Dictionary<IVertex, List<ImportScope.Binding>>(ReferenceEqualityComparer.Instance);
+            foreach (ImportScope.Binding import in importScope.GetCandidates())
+            {
+                if (!importsByTarget.TryGetValue(import.Target, out List<ImportScope.Binding> bindings))
                 {
-                    if (!importMetasByVertex.TryGetValue(
-                        importedVertex,
-                        out IList<IVertex> metas))
-                    {
-                        metas = new List<IVertex>();
-                        importMetasByVertex.Add(
-                            importedVertex,
-                            metas);
-                    }
-
-                    metas.Add(import.Key);
+                    bindings = new List<ImportScope.Binding>();
+                    importsByTarget.Add(import.Target, bindings);
                 }
+
+                if (!bindings.Any(existing => existing.ImportKind == import.ImportKind && existing.Alias == import.Alias))
+                    bindings.Add(import);
+            }
         }
 
         string Tab = "\t";
@@ -964,36 +882,6 @@ namespace m0.ZeroCode
 
             //if(log)
             //  m0.MinusZero.Instance.Log(1, "SourceAppend", s);
-        }
-
-        void ImportImports(IVertex baseVertex)
-        {
-            foreach (IEdge e in baseVertex.GetAll(false, "{$Is:$ImportMeta}:"))
-                ImportImports_internal(e);
-
-            foreach (IEdge e in baseVertex.GetAll(false, "{$Is:$Import}:"))
-                ImportImports_internal(e);
-        }
-
-        private void ImportImports_internal(IEdge e)
-        {
-            reverseImportSource = null;
-
-            if (Imports.ContainsKey(e.Meta))
-            {
-                IList<IVertex> list = Imports[e.Meta];
-
-                if (!list.Contains(e.To))
-                    list.Add(e.To);
-            }
-            else
-            {
-                IList<IVertex> l = new List<IVertex>();
-
-                l.Add(e.To);
-
-                Imports.Add(e.Meta, l);
-            }
         }
 
         int tabTimes;
@@ -1075,7 +963,7 @@ namespace m0.ZeroCode
             return false;
         }
 
-        void AppendAsLink(IVertex v, IEdge parent, bool hideLinkPrefix)
+        void AppendAsLink(IVertex v, IEdge parent, bool hideLinkPrefix, IVertex localParent)
         {
             string toAppend;
 
@@ -1091,6 +979,13 @@ namespace m0.ZeroCode
             }
 
             toAppend = TryConvertToCurrentBaseRelativeLink(toAppend, v);
+
+            if (importScope.HasScopedImports && toAppend.Length > 0 && toAppend != "$CodeRoot" &&
+                IsShadowedByLocalName(toAppend, v, localParent) && ImportLinkResolvesToTarget(toAppend, v))
+            {
+                toAppend = KeepRootLinkUnambiguous(
+                    new getLinkStringProcessing_FromRoot().Process(dict, this, v), v, localParent);
+            }
 
             if (hideLinkPrefix)
                 SourceAppend(ZeroCodeCommon.stringToLinkString(dict, toAppend, true));
@@ -1109,7 +1004,7 @@ namespace m0.ZeroCode
             SourceAppend("@$Is");
             AppendDoubleColon();
 
-            AppendAsLink(e.To, null, false);
+            AppendAsLink(e.To, null, false, e.From);
         }
 
         void AppendDoubleColon()
@@ -1256,53 +1151,64 @@ namespace m0.ZeroCode
             return null;
         }
 
-        bool AppendImportKeyword(IEdge keywordEdge, bool isDirect, bool isMeta)
+        private bool TryGetKeywordImport(
+            KeywordMatch match,
+            out ImportScope.Kind kind,
+            out string name,
+            out IVertex target)
         {
-            KeywordMatch km = KeywordMatchedSubGraphEdges[keywordEdge];
+            name = null;
+            target = null;
+            kind = ImportScope.Kind.Named;
 
-            IEdge importEdge = null;
-
-            foreach (IEdge e in km.MatchedEdges)
+            string meta;
+            if (match.KeywordDefinition == dict.Import?.keywordVertex)
+                meta = "$Import";
+            else if (match.KeywordDefinition == dict.ImportMeta?.keywordVertex)
             {
-                if (GraphUtil.GetValueAndCompareStrings(e.Meta, "$ImportMeta"))
-                    importEdge = e;
-
-                if (GraphUtil.GetValueAndCompareStrings(e.Meta, "$Import"))
-                    importEdge = e;
-
-                if (GraphUtil.GetValueAndCompareStrings(e.Meta, "$ImportDirect"))
-                    importEdge = e;
-
-                if (GraphUtil.GetValueAndCompareStrings(e.Meta, "$ImportDirectMeta"))
-                    importEdge = e;
+                kind = ImportScope.Kind.NamedMeta;
+                meta = "$ImportMeta";
             }
-
-            IVertex linkVertex = null;
-
-            if (isDirect)
-                linkVertex = importEdge.To;
+            else if (match.KeywordDefinition == dict.ImportDirect?.keywordVertex)
+            {
+                kind = ImportScope.Kind.Direct;
+                meta = "$ImportDirect";
+            }
+            else if (match.KeywordDefinition == dict.ImportDirectMeta?.keywordVertex)
+            {
+                kind = ImportScope.Kind.DirectMeta;
+                meta = "$ImportDirectMeta";
+            }
             else
-                foreach (IEdge e in km.MatchedEdges)
-                    if (e.Meta == importEdge.To)
-                        linkVertex = e.To;
-
-            if (linkVertex == null)
                 return false;
 
-            string name = null;
+            IEdge importEdge = match.MatchedEdges.FirstOrDefault(e => GraphUtil.GetValueAndCompareStrings(e.Meta, meta));
+            if (importEdge?.To == null)
+                return false;
 
-            if (!isDirect)
-                name = ZeroCodeCommon.stringToNewVertexString(dict, importEdge.To.ToString());
+            if (ImportScope.IsDirect(kind))
+                target = importEdge.To;
+            else
+            {
+                name = importEdge.To.Value?.ToString();
+                target = match.MatchedEdges.FirstOrDefault(e => ReferenceEquals(e.Meta, importEdge.To))?.To;
+            }
 
-            getLinkStringProcessing_FromRoot glsp = new getLinkStringProcessing_FromRoot();
+            return target != null;
+        }
 
-            string link = dict.CodeGraphLinkPrefix + glsp.Process(dict, this, linkVertex);
+        bool AppendImportKeyword(IEdge keywordEdge)
+        {
+            KeywordMatch match = KeywordMatchedSubGraphEdges[keywordEdge];
+            if (!TryGetKeywordImport(match, out ImportScope.Kind kind, out string name, out IVertex target))
+                return false;
 
-            string keyword = km.KeywordDefinition.Value.ToString();
+            string link = dict.CodeGraphLinkPrefix + KeepRootLinkUnambiguous(
+                new getLinkStringProcessing_FromRoot().Process(dict, this, target), target, keywordEdge.From);
+            string keyword = match.KeywordDefinition.Value.ToString();
 
-
-            if (!isDirect)
-                keyword = keyword.Replace("(?<name>)", name);
+            if (!ImportScope.IsDirect(kind))
+                keyword = keyword.Replace("(?<name>)", ZeroCodeCommon.stringToNewVertexString(dict, name));
 
             keyword = keyword.Replace("(?<link>)", link);
 
@@ -1358,16 +1264,16 @@ namespace m0.ZeroCode
                     }
 
                 if (km.KeywordDefinition == dict.Import.keywordVertex)
-                    return AppendImportKeyword(keywordEdge, false, false);
+                    return AppendImportKeyword(keywordEdge);
 
                 if (km.KeywordDefinition == dict.ImportMeta.keywordVertex)
-                    return AppendImportKeyword(keywordEdge, false, true);
+                    return AppendImportKeyword(keywordEdge);
 
                 if (km.KeywordDefinition == dict.ImportDirect.keywordVertex)
-                    return AppendImportKeyword(keywordEdge, true, false);
+                    return AppendImportKeyword(keywordEdge);
 
                 if (km.KeywordDefinition == dict.ImportDirectMeta.keywordVertex)
-                    return AppendImportKeyword(keywordEdge, true, true);
+                    return AppendImportKeyword(keywordEdge);
 
 
                 IEdge keywordManyRoot =
@@ -1874,9 +1780,7 @@ namespace m0.ZeroCode
 
                     prefixAppended = true;
 
-                    //AppendAsLink(e.Meta, parent, true);
-
-                    AppendAsLink(e.Meta, parent, false); // XXX we want cvtq linx in <> with @
+                    AppendAsLink(e.Meta, parent, false, e.From); // XXX we want cvtq linx in <> with @
 
                     AppendDoubleColon();
                 }
@@ -1895,7 +1799,7 @@ namespace m0.ZeroCode
 
             if (VertexOperations.IsLink_OldVersion(e) && !forceNewVertex)
             {
-                AppendAsLink(e.To, null, hideLinkPrefix);
+                AppendAsLink(e.To, null, hideLinkPrefix, e.From);
 
                 if (appendSuffix)
                     AppendSuffix();
@@ -1920,7 +1824,7 @@ namespace m0.ZeroCode
                     if (!prefixAppended && appendSuffix)
                         AppendPrefix();
 
-                    AppendAsLink(e.To, null, hideLinkPrefix);
+                    AppendAsLink(e.To, null, hideLinkPrefix, e.From);
 
                     if (appendSuffix)
                         AppendSuffix();
@@ -2710,6 +2614,7 @@ namespace m0.ZeroCode
 
         public string Process_EdgeAndManyLines_Inner(IEdge _graphBaseEdge)
         {
+            importScope = ImportScope.Capture(dict, _graphBaseEdge.To, includeOrigin: true);
             shouldUseCurrentPathForFirstVertexAppend = false;
             ommitOnce_AppendNewLineAndTabs = true;
             ommitOnce_baseEdgePath = true;
@@ -2724,7 +2629,6 @@ namespace m0.ZeroCode
             newLineDescentVisitedEdges = new HashSet<IEdge>();
 
             Source = new StringBuilder();
-            Imports = new Dictionary<IVertex, IList<IVertex>>();
             VerticesDictionary = new Dictionary<IVertex, VertexData>();
             SubGraphVerticesDictionary = new Dictionary<IVertex, VertexData>();
             KeywordMatchedSubGraphEdges = new Dictionary<IEdge, KeywordMatch>();
@@ -2743,11 +2647,9 @@ namespace m0.ZeroCode
             MatchKeywords(BaseEdge, null, true);
 
             BeenList.Clear();
+            IndexImports();
 
             //
-
-            ImportImports(GraphUtil.GetQueryOutFirst(FormalTextLanguage, "DefaultImports", null));
-            ImportImports(BaseEdge.To);
 
             ZeroCodeGraph2String_Reccurent(BaseEdge, 0, new EasyEdge(null, null, BaseEdge.From), null);
 
@@ -2802,6 +2704,7 @@ namespace m0.ZeroCode
 
         public string Process_LinearizedManyLines_Inner(IEdge _graphBaseEdge)
         {
+            importScope = ImportScope.Capture(dict, _graphBaseEdge.To, includeOrigin: true);
             shouldUseCurrentPathForFirstVertexAppend = false;
             ommitOnce_AppendNewLineAndTabs = true;
 
@@ -2815,7 +2718,6 @@ namespace m0.ZeroCode
             newLineDescentVisitedEdges = new HashSet<IEdge>();
 
             Source = new StringBuilder();
-            Imports = new Dictionary<IVertex, IList<IVertex>>();
             VerticesDictionary = new Dictionary<IVertex, VertexData>();
             SubGraphVerticesDictionary = new Dictionary<IVertex, VertexData>();
             KeywordMatchedSubGraphEdges = new Dictionary<IEdge, KeywordMatch>();
@@ -2833,15 +2735,13 @@ namespace m0.ZeroCode
             MatchKeywords(BaseEdge, null, false);
 
             BeenList.Clear();
+            IndexImports();
 
             //
 
             BeenList.Add(BaseEdge);
 
             //
-
-            ImportImports(GraphUtil.GetQueryOutFirst(FormalTextLanguage, "DefaultImports", null));
-            ImportImports(BaseEdge.To);
 
             foreach (IEdge e in BaseEdge.To.OutEdgesRaw)
                 ZeroCodeGraph2String_Reccurent(e, 0, BaseEdge, null);
@@ -2852,6 +2752,7 @@ namespace m0.ZeroCode
 
         public string Process_VertexAndManyLines(IEdge _graphBaseEdge)
         {
+            importScope = ImportScope.Capture(dict, _graphBaseEdge.To, includeOrigin: true);
             shouldUseCurrentPathForFirstVertexAppend = true;
 
             prepareBaseEdge(_graphBaseEdge);
@@ -2862,7 +2763,6 @@ namespace m0.ZeroCode
             newLineDescentVisitedEdges = new HashSet<IEdge>();
 
             Source = new StringBuilder();
-            Imports = new Dictionary<IVertex, IList<IVertex>>();
             VerticesDictionary = new Dictionary<IVertex, VertexData>();
             SubGraphVerticesDictionary = new Dictionary<IVertex, VertexData>();
             KeywordMatchedSubGraphEdges = new Dictionary<IEdge, KeywordMatch>();
@@ -2881,15 +2781,13 @@ namespace m0.ZeroCode
             MatchKeywords(BaseEdge, null, false);
 
             BeenList.Clear();
+            IndexImports();
 
             //
 
             BeenList.Add(BaseEdge);
 
             //
-
-            ImportImports(GraphUtil.GetQueryOutFirst(FormalTextLanguage, "DefaultImports", null));
-            ImportImports(BaseEdge.To);
 
             AppendAsNew(BaseEdge.To);
 

@@ -1954,32 +1954,12 @@ namespace m0.Graph
             if (from == to)
                 return new List<IEdge>();
 
-            HashSet<IVertex> visited = new HashSet<IVertex>();
             Dictionary<IVertex, IEdge> parentEdge = new Dictionary<IVertex, IEdge>();
-            Queue<IVertex> queue = new Queue<IVertex>();
-
-            visited.Add(from);
-            parentEdge[from] = null;
-            queue.Enqueue(from);
-
-            while (queue.Count > 0)
+            foreach (var step in WalkInEdgesBreadthFirst(from, comparer: parentEdge.Comparer))
             {
-                IVertex current = queue.Dequeue();
-
-                if (current == to)
+                parentEdge[step.Vertex] = step.IncomingEdge;
+                if (step.Vertex == to)
                     break;
-
-                foreach (IEdge edge in current.InEdgesRaw)
-                {
-                    IVertex edgeFrom = edge.From;
-
-                    if (!visited.Contains(edgeFrom))
-                    {
-                        visited.Add(edgeFrom);
-                        parentEdge[edgeFrom] = edge;
-                        queue.Enqueue(edgeFrom);
-                    }
-                }
             }
 
             if (!parentEdge.ContainsKey(to))
@@ -1991,6 +1971,37 @@ namespace m0.Graph
                 pathFromTo.Add(edge);
 
             return pathFromTo;
+        }
+
+        // IncomingEdge points from Vertex toward the previous vertex in the walk.
+        internal static IEnumerable<(IVertex Vertex, IEdge IncomingEdge, int Distance)>
+            WalkInEdgesBreadthFirst(
+                IVertex start,
+                IVertex stopExpandingAt = null,
+                IEqualityComparer<IVertex> comparer = null)
+        {
+            if (start == null)
+                yield break;
+
+            var visited = new HashSet<IVertex>(comparer ?? ReferenceEqualityComparer.Instance) { start };
+            var queue = new Queue<(IVertex Vertex, IEdge IncomingEdge, int Distance)>();
+            queue.Enqueue((start, null, 0));
+
+            while (queue.Count > 0)
+            {
+                var step = queue.Dequeue();
+                yield return step;
+
+                if (ReferenceEquals(step.Vertex, stopExpandingAt) || step.Vertex.InEdgesRaw == null)
+                    continue;
+
+                foreach (IEdge edge in step.Vertex.InEdgesRaw)
+                {
+                    IVertex source = edge.From;
+                    if (source != null && visited.Add(source))
+                        queue.Enqueue((source, edge, step.Distance + 1));
+                }
+            }
         }
     }
 }
