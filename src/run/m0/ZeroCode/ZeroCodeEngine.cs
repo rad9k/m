@@ -13,9 +13,9 @@ namespace m0.ZeroCode
     public class ZeroCodeEngine : IFormalTextGenerator, IFormalTextParser, IExecuter
     {             
         ZeroCodeExecuter ZeroCodeExecuter_Instance;
-        static Graph2TextProcessing ZeroCodeGraph2StringProcessing_Instance;
+        static Graph2TextProcessingFast ZeroCodeGraph2StringProcessing_Instance;
         
-        static Dictionary<IVertex, Graph2TextProcessing> ZeroCodeGraph2StringProcessing_InstanceDictionary = new Dictionary<IVertex, Graph2TextProcessing>();
+        static Dictionary<IVertex, Graph2TextProcessingFast> ZeroCodeGraph2StringProcessing_InstanceDictionary = new Dictionary<IVertex, Graph2TextProcessingFast>();
 
         public IVertex Execute(IVertex baseVertex, IVertex expression)
         {            
@@ -53,13 +53,13 @@ namespace m0.ZeroCode
 
             CodeRepresentationEnum codeRepresentation = CodeRepresentationEnumHelper.GetEnum(codeRepresentation_Vertex);
 
-            Graph2TextProcessing instance;
+            Graph2TextProcessingFast instance;
 
             if (ZeroCodeGraph2StringProcessing_InstanceDictionary.ContainsKey(formalTextLanguage_Vertex))
                 instance = ZeroCodeGraph2StringProcessing_InstanceDictionary[formalTextLanguage_Vertex];
             else
             {
-                instance = new Graph2TextProcessing(formalTextLanguage_Vertex);
+                instance = new Graph2TextProcessingFast(formalTextLanguage_Vertex);
 
                 ZeroCodeGraph2StringProcessing_InstanceDictionary.Add(formalTextLanguage_Vertex, instance);
             }
@@ -87,13 +87,13 @@ namespace m0.ZeroCode
 
         public string Generate(IVertex formalTextLanguage, IEdge graphBaseEdge, CodeRepresentationEnum codeRepresentation)
         {
-            Graph2TextProcessing instance;
+            Graph2TextProcessingFast instance;
 
             if (ZeroCodeGraph2StringProcessing_InstanceDictionary.ContainsKey(formalTextLanguage))
                 instance = ZeroCodeGraph2StringProcessing_InstanceDictionary[formalTextLanguage];
             else
             {
-                instance = new Graph2TextProcessing(formalTextLanguage);
+                instance = new Graph2TextProcessingFast(formalTextLanguage);
 
                 ZeroCodeGraph2StringProcessing_InstanceDictionary.Add(formalTextLanguage, instance);
             }
@@ -104,7 +104,7 @@ namespace m0.ZeroCode
         public ZeroCodeEngine()
         {            
             ZeroCodeExecuter_Instance = new ZeroCodeExecuter();
-            ZeroCodeGraph2StringProcessing_Instance = new Graph2TextProcessing(MinusZero.Instance.DefaultFormalTextLanguage);
+            ZeroCodeGraph2StringProcessing_Instance = new Graph2TextProcessingFast(MinusZero.Instance.DefaultFormalTextLanguage);
         }
     }
 }
