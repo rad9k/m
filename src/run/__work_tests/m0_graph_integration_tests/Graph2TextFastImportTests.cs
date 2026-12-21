@@ -15,6 +15,7 @@ public sealed class Graph2TextFastImportTests : IDisposable
     private readonly IVertex function;
     private readonly IVertex baseMetas;
     private readonly IVertex link;
+    private readonly IVertex scopeMeta;
     private static IVertex Empty => MinusZero.Instance.Empty;
 
     public Graph2TextFastImportTests(BootstrapFixture fixture)
@@ -26,7 +27,8 @@ public sealed class Graph2TextFastImportTests : IDisposable
         link = GraphUtil.GetQueryOutFirst(baseMetas, null, "Link");
         container = root.Get(false, @"System\Lib").AddVertexAndReturnEdge(Empty, $"FastImports{Guid.NewGuid():N}");
         package = container.To.AddVertex(Empty, "Package");
-        function = package.AddVertex(Empty, "Function");
+        scopeMeta = GraphUtil.GetQueryOutFirst(MinusZero.Instance.DefaultFormalTextLanguage, "NextAtomEdge", null);
+        function = package.AddVertex(scopeMeta, "Function");
     }
 
     public void Dispose() => container.From.DeleteEdge(container);
@@ -61,7 +63,7 @@ public sealed class Graph2TextFastImportTests : IDisposable
         foreach (CodeRepresentationEnum representation in Enum.GetValues<CodeRepresentationEnum>())
         {
             bool oneLine = representation == CodeRepresentationEnum.EdgeOneLine;
-            IEdge source = function.AddVertexAndReturnEdge(oneLine ? item : Empty, "If");
+            IEdge source = ScopedInstruction(function, oneLine ? item : Empty);
             if (oneLine)
                 source.To.AddVertex(Empty, "HiddenChild");
             else
@@ -75,13 +77,57 @@ public sealed class Graph2TextFastImportTests : IDisposable
             if (representation == CodeRepresentationEnum.ManyLinesExcludingParent)
                 Assert.DoesNotContain("\"If\"", text);
 
-            IEdge destination = function.AddVertexAndReturnEdge(Empty, "Destination");
+            IEdge destination = ScopedInstruction(function, Empty, "Destination");
             IEdge parsed = Parse(destination, text, representation);
             if (oneLine)
                 Assert.Same(item, parsed.Meta);
             else
                 Assert.Same(item, LinkTarget(parsed));
         }
+    }
+
+    [Theory]
+    [InlineData(CodeRepresentationEnum.EdgeAndManyLines)]
+    [InlineData(CodeRepresentationEnum.LinearizedManyLines)]
+    [InlineData(CodeRepresentationEnum.ManyLinesExcludingParent)]
+    public void LocalImportUsesTheFragmentIndentation(CodeRepresentationEnum representation)
+    {
+        IVertex inherited = AddLibrary("Inherited", out _);
+        IVertex local = AddLibrary("Local", out IVertex item);
+        IVertex deeper = AddLibrary("Deeper", out _);
+        Declare(package, "$ImportDirectMeta", inherited);
+
+        IEdge source = ScopedInstruction(function, Empty);
+        Declare(source.To, "$ImportDirectMeta", local);
+        IVertex nested = source.To.AddVertex(Empty, "Nested");
+        Declare(nested, "$ImportDirectMeta", deeper);
+        source.To.AddEdge(link, item);
+
+        string text = Generate(source, representation);
+        Assert.Contains("@ScopeItem>", text);
+        IEdge destination = ScopedInstruction(function, Empty, "Destination");
+        IEdge parsed = Parse(destination, text, representation);
+        Assert.Same(item, LinkTarget(parsed));
+        IVertex parsedNested = GraphUtil.GetQueryOutFirst(parsed.To, null, "Nested");
+        Assert.Same(deeper, GraphUtil.GetQueryOutFirst(parsedNested, "$ImportDirectMeta", null));
+    }
+
+    [Fact]
+    public void FlatLinearizedTextUsesOnlyZeroIndentImports()
+    {
+        AddLibrary("Local", out IVertex item);
+        IVertex deeper = AddLibrary("Deeper", out _);
+        string prefix = $@"@System\Lib\{container.To.Value}\";
+        string text = "\"First\"\r\n" +
+            $"\timport {prefix}Deeper direct meta\r\n" +
+            "\t<@System\\Meta\\Base\\Link :: @ScopeItem>\r\n" +
+            $"import {prefix}Local direct meta";
+        IEdge destination = ScopedInstruction(function, Empty, "Destination");
+
+        IEdge parsed = Parse(destination, text, CodeRepresentationEnum.LinearizedManyLines);
+
+        Assert.Same(item, LinkTarget(parsed));
+        Assert.Same(deeper, GraphUtil.GetQueryOutFirst(parsed.To, "$ImportDirectMeta", null));
     }
 
     [Theory]
@@ -93,7 +139,7 @@ public sealed class Graph2TextFastImportTests : IDisposable
         IVertex second = AddLibrary("Second", out _);
         IVertex otherParent = package.AddVertex(Empty, "OtherFunction");
         IEdge instruction = Reference(function, item);
-        otherParent.AddEdge(link, instruction.To);
+        otherParent.AddEdge(scopeMeta, instruction.To);
         Declare(function, kind, first);
         Declare(otherParent, kind, second);
         Declare(package, kind, first);
@@ -104,17 +150,17 @@ public sealed class Graph2TextFastImportTests : IDisposable
     }
 
     [Fact]
-    public void RepeatedNearerImportWinsThroughIncomingLinksAndACycle()
+    public void RepeatedNearerImportWinsThroughAllowedIncomingEdgesAndACycle()
     {
         IVertex nearer = AddLibrary("Nearer", out IVertex item);
         IVertex otherParent = package.AddVertex(Empty, "OtherFunction");
         IEdge instruction = Reference(function, item);
-        otherParent.AddEdge(link, instruction.To);
+        otherParent.AddEdge(scopeMeta, instruction.To);
         Declare(package, "$ImportMeta", AddLibrary("Farther", out _));
         Declare(function, "$ImportMeta", nearer);
         Declare(otherParent, "$ImportMeta", nearer);
-        IEdge forward = function.AddEdge(link, otherParent);
-        IEdge back = otherParent.AddEdge(link, function);
+        IEdge forward = function.AddEdge(scopeMeta, otherParent);
+        IEdge back = otherParent.AddEdge(scopeMeta, function);
         try
         {
             string text = Generate(instruction);
@@ -129,7 +175,7 @@ public sealed class Graph2TextFastImportTests : IDisposable
     }
 
     [Fact]
-    public void ReuseRechecksNestedImportsAndDoesNotLeakScopeAcrossFragments()
+    public void ReusePreservesNestedImportsWithoutAddingThemToTheFragmentScope()
     {
         IVertex inherited = AddLibrary("Inherited", out IVertex item);
         Declare(package, "$ImportDirectMeta", inherited);
@@ -141,8 +187,8 @@ public sealed class Graph2TextFastImportTests : IDisposable
         Declare(nested.To, "$ImportDirectMeta", AddLibrary("Local", out _));
         string shadowed = Generate(instruction);
         Assert.Contains("import ", shadowed);
-        Assert.DoesNotContain("@ScopeItem>", shadowed);
-        IEdge destination = function.AddVertexAndReturnEdge(Empty, "Destination");
+        Assert.Contains("@ScopeItem>", shadowed);
+        IEdge destination = ScopedInstruction(function, Empty, "Destination");
         Assert.Same(item, LinkTarget(Parse(destination, shadowed)));
 
         instruction.To.DeleteEdge(nested);
@@ -158,12 +204,31 @@ public sealed class Graph2TextFastImportTests : IDisposable
     {
         IVertex library = AddLibrary("Library", out IVertex item);
         Declare(package, "$ImportDirectMeta", library);
-        IEdge instruction = function.AddVertexAndReturnEdge(Empty, "If");
+        IEdge instruction = ScopedInstruction(function, Empty);
         instruction.To.AddVertex(Empty, "ScopeItem");
         instruction.To.AddEdge(link, item);
 
         string text = Generate(instruction);
         Assert.DoesNotContain("@ScopeItem>", text);
+        Assert.Same(item, LinkTarget(Parse(instruction, text)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ForeignMetaDoesNotExposeImportsEvenWhenItPointsAtTheSameVertex(bool useSameMetaName)
+    {
+        IVertex library = AddLibrary("Library", out IVertex item);
+        Declare(package, "$ImportDirectMeta", library);
+        IEdge instruction = Reference(function, item);
+        IVertex otherCodebase = container.To.AddVertex(Empty, "UnrelatedComponent");
+        Declare(otherCodebase, "$ImportDirectMeta", AddLibrary("UnrelatedLibrary", out _));
+        IVertex foreignMeta = container.To.AddVertex(Empty,
+            useSameMetaName ? scopeMeta.Value : "UsesOtherComponent");
+        otherCodebase.AddEdge(foreignMeta, instruction.To);
+
+        string text = Generate(instruction);
+        Assert.Contains("@ScopeItem>", text);
         Assert.Same(item, LinkTarget(Parse(instruction, text)));
     }
 
@@ -205,9 +270,16 @@ public sealed class Graph2TextFastImportTests : IDisposable
 
     private IEdge Reference(IVertex parent, IVertex item)
     {
-        IEdge instruction = parent.AddVertexAndReturnEdge(Empty, "If");
+        IEdge instruction = ScopedInstruction(parent, Empty);
         instruction.To.AddEdge(link, item);
         return instruction;
+    }
+
+    private IEdge ScopedInstruction(IVertex parent, IVertex meta, string name = "If")
+    {
+        IEdge edge = parent.AddVertexAndReturnEdge(meta, name);
+        parent.AddEdge(scopeMeta, edge.To);
+        return edge;
     }
 
     private void Declare(IVertex owner, string kind, IVertex target, string alias = "scopeModel")

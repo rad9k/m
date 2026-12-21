@@ -1,6 +1,7 @@
 using m0;
 using m0.Foundation;
 using m0.Graph;
+using m0.ZeroCode.Helpers;
 using m0.ZeroTypes;
 
 namespace m0_graph_integration_tests;
@@ -34,7 +35,7 @@ public sealed class InheritedImportScopeTests
             IVertex item = GraphUtil.GetQueryOutFirst(library, null, "ScopeItem");
             graph.Declare(graph.Package, kind, library);
             bool oneLine = representation == CodeRepresentationEnum.EdgeOneLine;
-            IEdge source = graph.Function.AddVertexAndReturnEdge(oneLine ? item : graph.Empty, "If");
+            IEdge source = graph.Instruction(oneLine ? item : graph.Empty);
             if (!oneLine)
                 source.To.AddEdge(graph.Link, item);
 
@@ -42,7 +43,7 @@ public sealed class InheritedImportScopeTests
             Assert.Contains("@" + shortcut, text);
             Assert.DoesNotContain("import ", text);
 
-            IEdge destination = graph.Function.AddVertexAndReturnEdge(graph.Empty, "Destination");
+            IEdge destination = graph.Instruction(graph.Empty, "Destination");
             IEdge? parsedEdge = Parse(destination, text, representation);
             if (oneLine)
                 Assert.Same(item, parsedEdge?.Meta);
@@ -61,8 +62,8 @@ public sealed class InheritedImportScopeTests
         IVertex second = graph.AddLibrary("SecondLibrary");
         IVertex item = GraphUtil.GetQueryOutFirst(first, null, "ScopeItem");
         IVertex otherParent = graph.Package.AddVertex(graph.Empty, "SecondFunction");
-        IEdge instruction = graph.Function.AddVertexAndReturnEdge(graph.Empty, "If");
-        otherParent.AddEdge(graph.Link, instruction.To);
+        IEdge instruction = graph.Instruction(graph.Empty);
+        otherParent.AddEdge(graph.ScopeMeta, instruction.To);
         graph.Declare(graph.Function, kind, first);
         graph.Declare(otherParent, kind, second);
         graph.Declare(graph.Package, kind, first);
@@ -80,7 +81,7 @@ public sealed class InheritedImportScopeTests
     }
 
     [Fact]
-    public void ShortestDistanceAndRepeatedTargetsWorkAcrossIncomingLinkEdgesAndACycle()
+    public void ShortestDistanceAndRepeatedTargetsWorkAcrossAllowedIncomingEdgesAndACycle()
     {
         using var graph = new ScopeGraph();
         IVertex farther = graph.AddLibrary("Farther");
@@ -89,10 +90,10 @@ public sealed class InheritedImportScopeTests
         graph.Declare(graph.Package, "$ImportMeta", farther);
 
         IVertex otherParent = graph.Package.AddVertex(graph.Empty, "SecondFunction");
-        IEdge instruction = graph.Function.AddVertexAndReturnEdge(graph.Empty, "If");
-        otherParent.AddEdge(graph.Link, instruction.To);
-        IEdge cycle = graph.Function.AddEdge(graph.Link, otherParent);
-        IEdge returnCycle = otherParent.AddEdge(graph.Link, graph.Function);
+        IEdge instruction = graph.Instruction(graph.Empty);
+        otherParent.AddEdge(graph.ScopeMeta, instruction.To);
+        IEdge cycle = graph.Function.AddEdge(graph.ScopeMeta, otherParent);
+        IEdge returnCycle = otherParent.AddEdge(graph.ScopeMeta, graph.Function);
         try
         {
             graph.Declare(graph.Function, "$ImportMeta", nearer);
@@ -122,7 +123,7 @@ public sealed class InheritedImportScopeTests
         IVertex inheritedItem = GraphUtil.GetQueryOutFirst(inherited, null, "ScopeItem");
         IVertex localItem = GraphUtil.GetQueryOutFirst(local, null, "ScopeItem");
         graph.Declare(graph.Package, "$ImportDirectMeta", inherited);
-        IEdge instruction = graph.Function.AddVertexAndReturnEdge(graph.Empty, "If");
+        IEdge instruction = graph.Instruction(graph.Empty);
         const string body = "\"If\"\r\n\t<@System\\Meta\\Base\\Link :: @ScopeItem>";
 
         Parse(instruction, body + $"\r\n\timport @{graph.LibraryPath("Local")} direct meta");
@@ -144,24 +145,26 @@ public sealed class InheritedImportScopeTests
     }
 
     [Fact]
-    public void GeneratorAccountsForLocalImportDeclarationsBelowTheFragmentRoot()
+    public void DeeperImportIsPreservedButDoesNotShadowTheFragment()
     {
         using var graph = new ScopeGraph();
         IVertex inherited = graph.AddLibrary("Inherited");
         IVertex item = GraphUtil.GetQueryOutFirst(inherited, null, "ScopeItem");
         IVertex local = graph.AddLibrary("Local");
         graph.Declare(graph.Package, "$ImportDirectMeta", inherited);
-        IEdge instruction = graph.Function.AddVertexAndReturnEdge(graph.Empty, "If");
+        IEdge instruction = graph.Instruction(graph.Empty);
         IVertex nested = instruction.To.AddVertex(graph.Empty, "Nested");
         graph.Declare(nested, "$ImportDirectMeta", local);
         instruction.To.AddEdge(graph.Link, item);
 
         string text = Generate(instruction, CodeRepresentationEnum.VertexAndManyLines);
         Assert.Contains("import ", text);
-        Assert.DoesNotContain("@ScopeItem>", text);
+        Assert.Contains("@ScopeItem>", text);
 
         Parse(instruction, text);
         Assert.Same(item, FindReference(instruction.To, graph.Link));
+        IVertex parsedNested = GraphUtil.GetQueryOutFirst(instruction.To, null, "Nested");
+        Assert.Same(local, GraphUtil.GetQueryOutFirst(parsedNested, "$ImportDirectMeta", null));
     }
 
     [Fact]
@@ -171,7 +174,7 @@ public sealed class InheritedImportScopeTests
         IVertex library = graph.AddLibrary("Library");
         IVertex item = GraphUtil.GetQueryOutFirst(library, null, "ScopeItem");
         graph.Declare(graph.Package, "$ImportDirectMeta", library);
-        IEdge instruction = graph.Function.AddVertexAndReturnEdge(graph.Empty, "If");
+        IEdge instruction = graph.Instruction(graph.Empty);
         instruction.To.AddVertex(graph.Empty, "ScopeItem");
         instruction.To.AddEdge(graph.Link, item);
 
@@ -190,7 +193,7 @@ public sealed class InheritedImportScopeTests
         IVertex item = library.AddVertex(graph.Empty, "Namespace").AddVertex(graph.Empty, "Symbol");
         const string reference = "\t<@System\\Meta\\Base\\Link :: @'scope model'\\Namespace\\Symbol>";
         graph.Declare(graph.Package, "$ImportMeta", library, "scope model");
-        IEdge instruction = graph.Function.AddVertexAndReturnEdge(graph.Empty, "If");
+        IEdge instruction = graph.Instruction(graph.Empty);
         Parse(instruction, "\"If\"\r\n" + reference);
         Assert.Same(item, FindReference(instruction.To, graph.Link));
 
@@ -215,7 +218,7 @@ public sealed class InheritedImportScopeTests
             .AddVertex(graph.Empty, "Library")
             .AddVertex(graph.Empty, "ScopeItem");
         graph.Declare(graph.Package, kind, kind == "$ImportMeta" ? shadowSystem : shadow, "System");
-        IEdge instruction = graph.Function.AddVertexAndReturnEdge(graph.Empty, "If");
+        IEdge instruction = graph.Instruction(graph.Empty);
         instruction.To.AddEdge(graph.Link, item);
 
         string text = Generate(instruction, CodeRepresentationEnum.VertexAndManyLines);
@@ -229,12 +232,13 @@ public sealed class InheritedImportScopeTests
         using var graph = new ScopeGraph();
         IVertex library = graph.AddLibrary("Library");
         graph.Declare(graph.Package, "$ImportDirectMeta", library);
-        IEdge functionBody = graph.Function.AddVertexAndReturnEdge(graph.Empty, "Code");
+        IEdge functionBody = graph.Instruction(graph.Empty, "Code");
         IEdge? parsedBody = Parse(functionBody, "if \"1\" == \"1\"\r\n\tvariable \"scoped\" @ScopeItem",
             CodeRepresentationEnum.LinearizedManyLines);
         Assert.NotNull(parsedBody);
 
         IEdge instruction = graph.Function.AddEdge(parsedBody.Meta, parsedBody.To);
+        graph.Function.AddEdge(graph.ScopeMeta, instruction.To);
         string text = Generate(instruction, CodeRepresentationEnum.EdgeAndManyLines);
         Assert.Contains("if ", text);
         Assert.Contains("variable \"scoped\" @ScopeItem", text);
@@ -243,6 +247,63 @@ public sealed class InheritedImportScopeTests
         Assert.NotNull(reparsed);
         Assert.Contains("variable \"scoped\" @ScopeItem",
             Generate(reparsed, CodeRepresentationEnum.EdgeAndManyLines));
+    }
+
+    [Fact]
+    public void LanguageCacheUsesExactMetasFromDeepPatternsAndDoesNotOpenWildcardPaths()
+    {
+        using var graph = new ScopeGraph();
+        IVertex configured = MinusZero.Instance.DefaultFormalTextLanguage;
+        IVertex language = graph.Container.AddVertex(graph.Empty, "TestLanguage");
+        IVertex otherLanguage = graph.Container.AddVertex(graph.Empty, "OtherLanguage");
+        foreach (IEdge option in configured.OutEdgesRaw.Where(e => e.Meta.Value?.ToString() != "Keywords"))
+        {
+            language.AddEdge(option.Meta, option.To);
+            otherLanguage.AddEdge(option.Meta, option.To);
+        }
+
+        IEdge keywords = GraphUtil.GetQueryOutFirstEdge(configured, "Keywords", null);
+        IEdge keyword = GraphUtil.GetQueryOut(keywords.To, "$Keyword", null).First();
+        IVertex pattern = language.AddVertex(keywords.Meta, "Keywords").AddVertex(keyword.Meta, "Test pattern");
+        otherLanguage.AddVertex(keywords.Meta, "Keywords").AddVertex(keyword.Meta, "Anonymous pattern")
+            .AddVertex(graph.Empty, "Explicit empty meta");
+        IVertex outer = graph.Container.AddVertex(graph.Empty, "PatternOuter");
+        IVertex deep = graph.Container.AddVertex(graph.Empty, "PatternDeep");
+        IVertex sameName = graph.Container.AddVertex(graph.Empty, "PatternDeep");
+        IVertex any = graph.Container.AddVertex(graph.Empty, "(?<ANY>)");
+        IVertex last = graph.Container.AddVertex(graph.Empty, "(?<LAST>)");
+        IVertex ignored = graph.Container.AddVertex(graph.Empty, "OutsidePattern");
+        IVertex external = graph.Container.AddVertex(graph.Empty, "External");
+        external.AddVertex(ignored, "Do not follow");
+        pattern.AddVertex(outer, "Nested").AddVertex(any, "Wildcard").AddVertex(deep, "Deep");
+        pattern.AddVertex(last, "Last");
+        pattern.AddEdge(graph.Link, external);
+
+        var dictionary = new FormalTextLanguageDictinaries(language);
+        IReadOnlySet<IVertex> allowed = dictionary.ImportAncestorMetas;
+        Assert.Same(allowed, new FormalTextLanguageDictinaries(language).ImportAncestorMetas);
+        Assert.Contains(deep, allowed);
+        Assert.DoesNotContain(any, allowed);
+        Assert.DoesNotContain(last, allowed);
+        Assert.DoesNotContain(ignored, allowed);
+        Assert.DoesNotContain(graph.Empty, allowed);
+        IReadOnlySet<IVertex> otherAllowed = new FormalTextLanguageDictinaries(otherLanguage).ImportAncestorMetas;
+        Assert.DoesNotContain(deep, otherAllowed);
+        Assert.Contains(graph.Empty, otherAllowed);
+
+        IVertex library = graph.AddLibrary("PatternLibrary");
+        IVertex item = GraphUtil.GetQueryOutFirst(library, null, "ScopeItem");
+        IVertex branch = graph.Container.AddVertex(graph.Empty, "Branch");
+        IVertex blocked = graph.Container.AddVertex(graph.Empty, "Blocked");
+        IVertex origin = graph.Container.AddVertex(graph.Empty, "Origin");
+        graph.Declare(branch, "$ImportDirectMeta", library);
+        graph.Declare(blocked, "$ImportDirectMeta", graph.AddLibrary("BlockedLibrary"));
+        blocked.AddEdge(sameName, origin);
+        branch.AddEdge(sameName, origin); // The rejected edge must not mark the source visited.
+        branch.AddEdge(deep, origin);
+        Assert.Equal(ImportScope.Resolution.Found,
+            ImportScope.Capture(dictionary, origin, false, restrictToLanguageMetas: true).Resolve("ScopeItem", out IVertex resolved));
+        Assert.Same(item, resolved);
     }
 
     private static string Generate(IEdge edge, CodeRepresentationEnum representation)
@@ -283,7 +344,8 @@ public sealed class InheritedImportScopeTests
             baseMetas = root.Get(false, @"System\Meta\Base");
             fixture = libraryParent.AddVertexAndReturnEdge(Empty, "ImportScope" + Guid.NewGuid().ToString("N"));
             Package = Container.AddVertex(Empty, "Package");
-            Function = Package.AddVertex(Empty, "Function");
+            ScopeMeta = GraphUtil.GetQueryOutFirst(MinusZero.Instance.DefaultFormalTextLanguage, "NextAtomEdge", null);
+            Function = Package.AddVertex(ScopeMeta, "Function");
             Link = GraphUtil.GetQueryOutFirst(baseMetas, null, "Link");
         }
 
@@ -292,6 +354,14 @@ public sealed class InheritedImportScopeTests
         internal IVertex Package { get; }
         internal IVertex Function { get; }
         internal IVertex Link { get; }
+        internal IVertex ScopeMeta { get; }
+
+        internal IEdge Instruction(IVertex meta, string name = "If")
+        {
+            IEdge edge = Function.AddVertexAndReturnEdge(meta, name);
+            Function.AddEdge(ScopeMeta, edge.To);
+            return edge;
+        }
 
         internal IVertex AddLibrary(string name)
         {

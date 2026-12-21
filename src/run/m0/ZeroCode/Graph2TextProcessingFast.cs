@@ -56,7 +56,10 @@ namespace m0.ZeroCode
                 linearFragment = codeRepresentation == CodeRepresentationEnum.LinearizedManyLines;
                 omitFirstLineBreak = !shouldUseCurrentPathForFirstVertexAppend;
                 pendingLines = tabTimes = 0;
-                importScope = ImportScope.Capture(dict, BaseEdge.To, includeOrigin: true);
+                // In a flat sequence, declarations inside the first entry are nested,
+                // so the parser will not read them as imports for the whole fragment.
+                bool includeOriginImports = !linearFragment || !FragmentRoots().Skip(1).Any();
+                importScope = ImportScope.Capture(dict, BaseEdge.To, includeOriginImports, restrictToLanguageMetas: true);
 
                 if (shouldUseCurrentPathForFirstVertexAppend)
                 {

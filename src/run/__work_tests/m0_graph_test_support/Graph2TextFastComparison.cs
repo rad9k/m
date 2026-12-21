@@ -36,6 +36,11 @@ public static class Graph2TextFastComparison
             // The shared sentinel is not the same vertex as the literal "$Empty".
             if (before.TrimStart('\t') == "\"$Empty\"" && after == before.Replace("\"$Empty\"", "<@$Empty>"))
                 continue;
+            // Legacy uses FrontendService's nested Rest import, while Fast writes the exact endpoint meta path.
+            const string shortEndpoint = """<@Endpoint :: "$Empty">""";
+            const string fullEndpoint = """<@System\Lib\Net\Rest\Endpoint :: "$Empty">""";
+            if (before.TrimStart('\t') == shortEndpoint && after == before[..^shortEndpoint.Length] + fullEndpoint)
+                continue;
             if (IsFullIsLinkDifference(before, after))
                 continue;
             if (before.Contains("@LINK NOT FOUND", StringComparison.Ordinal))

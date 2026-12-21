@@ -386,7 +386,7 @@ namespace m0.ZeroCode
         List<PendingImportResolution> pendingImportResolutions;
         Dictionary<string, IVertex> resolvedPendingImports;
 
-        void PrepareImportList(ImportScope scope)
+        void PrepareImportList(ImportScope scope, int importIndent)
         {
             importScope = scope;
             pendingImportResolutions =
@@ -395,7 +395,10 @@ namespace m0.ZeroCode
                 new Dictionary<string, IVertex>(
                     StringComparer.OrdinalIgnoreCase);
 
-            prepareImportList_FromString();
+            PrepareTextImports(dict.Import, ImportScope.Kind.Named, importIndent);
+            PrepareTextImports(dict.ImportMeta, ImportScope.Kind.NamedMeta, importIndent);
+            PrepareTextImports(dict.ImportDirect, ImportScope.Kind.Direct, importIndent);
+            PrepareTextImports(dict.ImportDirectMeta, ImportScope.Kind.DirectMeta, importIndent);
         }
 
         void AddPreparedImport(
@@ -544,57 +547,7 @@ namespace m0.ZeroCode
             foreach (PendingImportResolution pendingImport
                 in pendingImportResolutions)
             {
-                IVertex target;
-
-                if (TryGetCurrentStoreRelativeImportLink(
-                    pendingImport.Link,
-                    out string relativeLink))
-                {
-                    target =
-                        ToVertexMock2VertexByLinkString(
-                            new ToVertexMock(
-                                pendingImport.Link,
-                                parseRoot));
-
-                    if (target == MinusZero.Instance.Empty)
-                        target = null;
-
-                    string localQuery =
-                        relativeLink.TrimStart('\\');
-                    IEnumerable<IVertex> localVertices =
-                        new[] { parseRoot }.Concat(
-                            GraphUtil
-                                .GetSubGraphWithoutLinksAsList(
-                                    parseRoot));
-
-                    if (IsUnresolvedImportTarget(target))
-                    {
-                        foreach (IVertex localVertex
-                            in localVertices.Distinct())
-                        {
-                            target = localVertex.Get(
-                                false,
-                                localQuery);
-
-                            if (!IsUnresolvedImportTarget(target))
-                                break;
-                        }
-                    }
-
-                    if (IsUnresolvedImportTarget(target))
-                    {
-                        target =
-                            ResolveNestedLocalImportUsingGraphQueries(
-                                localQuery);
-                    }
-                }
-                else
-                {
-                    target = r.Get(
-                        false,
-                        pendingImport.Link);
-                }
-
+                IVertex target = ResolveImportDeclarationTarget(pendingImport.Link);
                 if (IsUnresolvedImportTarget(target))
                     continue;
 
@@ -613,6 +566,43 @@ namespace m0.ZeroCode
                         target;
                 }
             }
+        }
+
+        private IVertex ResolveImportDeclarationTarget(string link)
+        {
+            if (string.IsNullOrEmpty(link))
+                return null;
+            if (importScope.TryGetRootQuery(link, out string rootQuery))
+                link = rootQuery;
+            if (!TryGetCurrentStoreRelativeImportLink(link, out string relativeLink))
+                return r.Get(false, link);
+
+            IVertex target = ToVertexMock2VertexByLinkString(new ToVertexMock(link, parseRoot));
+            if (!IsUnresolvedImportTarget(target))
+                return target;
+
+            string localQuery = relativeLink.TrimStart('\\');
+            foreach (IVertex localVertex in new[] { parseRoot }
+                .Concat(GraphUtil.GetSubGraphWithoutLinksAsList(parseRoot)).Distinct())
+            {
+                target = localVertex.Get(false, localQuery);
+                if (!IsUnresolvedImportTarget(target))
+                    return target;
+            }
+
+            return ResolveNestedLocalImportUsingGraphQueries(localQuery);
+        }
+
+        private static bool IsImportTargetEdge(IVertex owner, IVertex meta)
+        {
+            if (meta?.Value == null || ReferenceEquals(meta, MinusZero.Instance.Empty))
+                return false;
+            if (meta.Value.ToString() is "$ImportDirect" or "$ImportDirectMeta")
+                return true;
+
+            // Named imports have a companion edge whose meta is the exact alias vertex.
+            return GraphUtil.GetQueryOut(owner, "$Import", meta.Value).Any(e => ReferenceEquals(e.To, meta)) ||
+                GraphUtil.GetQueryOut(owner, "$ImportMeta", meta.Value).Any(e => ReferenceEquals(e.To, meta));
         }
 
         static string NormalizeImportLink(string link)
@@ -834,11 +824,11 @@ namespace m0.ZeroCode
                     HasUnresolvedParentType(pending.From))
                     continue;
 
-                IVertex target =
-                    ToVertexMock2VertexByLinkString(
-                        new ToVertexMock(
-                            pending.Link,
-                            pending.From));
+                IVertex target = !pending.IsMeta && IsImportTargetEdge(placeholderEdge.From, placeholderEdge.Meta)
+                    ? ResolveImportDeclarationTarget(pending.Link)
+                    : null;
+                if (IsUnresolvedDeferredVertex(target))
+                    target = ToVertexMock2VertexByLinkString(new ToVertexMock(pending.Link, pending.From));
 
                 if (IsUnresolvedDeferredVertex(target))
                     continue;
@@ -1079,21 +1069,26 @@ namespace m0.ZeroCode
                 false);
         }
 
-        void prepareImportList_FromString()
-        {
-            PrepareTextImports(dict.Import, ImportScope.Kind.Named);
-            PrepareTextImports(dict.ImportMeta, ImportScope.Kind.NamedMeta);
-            PrepareTextImports(dict.ImportDirect, ImportScope.Kind.Direct);
-            PrepareTextImports(dict.ImportDirectMeta, ImportScope.Kind.DirectMeta);
-        }
-
-        void PrepareTextImports(ImportInformation definition, ImportScope.Kind kind)
+        void PrepareTextImports(ImportInformation definition, ImportScope.Kind kind, int importIndent)
         {
             if (definition == null)
                 return;
 
+            int lineIndex = 0;
             foreach (Match match in Regex.Matches(text, definition.regexpString))
             {
+                while (lineIndex + 1 < lineInfoList.Count &&
+                    lineInfoList[lineIndex + 1].lineBeg_NoTrim <= match.Index)
+                    lineIndex++;
+
+                if (lineIndex >= lineInfoList.Count)
+                    break;
+
+                LineInfo line = lineInfoList[lineIndex];
+                if (line.isEmpty || line.startsWithLineContinuation || line.tabCount != importIndent ||
+                    match.Index > line.lineBeg)
+                    continue;
+
                 string alias = ImportScope.IsDirect(kind) ? null :
                     ZeroCodeCommon.stringFromNewVertexString(
                         dict, dict.NewVertexPrefix + match.Groups["name"].Value + dict.NewVertexSuffix);
@@ -4279,8 +4274,15 @@ namespace m0.ZeroCode
                 if (metaVertex is ToVertexMock)
                     metaVertex = ToVertexMock2VertexByLinkString((ToVertexMock)metaVertex);
 
-                if (toVertex is ToVertexMock)
-                    toVertex = ToVertexMock2VertexByLinkString((ToVertexMock)toVertex);
+                if (toVertex is ToVertexMock targetMock)
+                {
+                    IVertex declaredTarget = IsImportTargetEdge(edge.From, metaVertex)
+                        ? ResolveImportDeclarationTarget(toLink)
+                        : null;
+                    toVertex = IsUnresolvedImportTarget(declaredTarget)
+                        ? ToVertexMock2VertexByLinkString(targetMock)
+                        : declaredTarget;
+                }
 
                 IEdge newEdge = edge.From.AddEdge(metaVertex, toVertex);
 
@@ -4935,7 +4937,7 @@ namespace m0.ZeroCode
         // used by ZeroUML diagram representation
         public IVertex Process_EdgeOneLine(IEdge _baseEdge, string _text, out IEdge rootEdge_new)
         {
-            ImportScope scope = ImportScope.Capture(dict, _baseEdge.To, includeOrigin: false);
+            ImportScope scope = CaptureImports(_baseEdge);
 
             string vertexAndManyLines = MinusZero.Instance.DefaultFormalTextGenerator.Generate(_baseEdge, CodeRepresentationEnum.EdgeAndManyLines);
 
@@ -4950,7 +4952,7 @@ namespace m0.ZeroCode
         public IVertex Process_LinearizedManyLines(IEdge _baseEdge, string _text, out IEdge rootEdge_new)
         {
             processBaseEdgeTo = _baseEdge.To;
-            ImportScope scope = ImportScope.Capture(dict, _baseEdge.To, includeOrigin: false);
+            ImportScope scope = CaptureImports(_baseEdge);
 
             MultiLineString mls = new MultiLineString(_text);
 
@@ -4966,7 +4968,8 @@ namespace m0.ZeroCode
 
             //
 
-            IVertex returnedVertex = ProcessVertexAndManyLines(_baseEdge_parentEdge, mls.ToString(), scope);
+            IVertex returnedVertex = ProcessVertexAndManyLines(
+                _baseEdge_parentEdge, mls.ToString(), scope, linearizedImports: true);
 
             IEdge parsedRootEdge = _baseEdge_parentEdge.To.First();
 
@@ -4989,7 +4992,7 @@ namespace m0.ZeroCode
         // used by ZeroUML diagram representation
         public IVertex Process_EdgeAndManyLines(IEdge _baseEdge, string _text, out IEdge rootEdge_new)
         {
-            ImportScope scope = ImportScope.Capture(dict, _baseEdge.To, includeOrigin: false);
+            ImportScope scope = CaptureImports(_baseEdge);
             return ProcessEdgeAndManyLines(_baseEdge, _text, scope, out rootEdge_new);
         }
 
@@ -5011,7 +5014,8 @@ namespace m0.ZeroCode
 
             //
 
-            IVertex returnedVertex = ProcessVertexAndManyLines(parentEdge, mls.ToString(), scope);
+            // The synthetic parent adds a tab above the original edge and its body.
+            IVertex returnedVertex = ProcessVertexAndManyLines(parentEdge, mls.ToString(), scope, importIndent: 2);
 
             rootEdge_new = parentEdge.To.OutEdges.FirstOrDefault();
 
@@ -5023,11 +5027,12 @@ namespace m0.ZeroCode
         public IVertex Process_VertexAndManyLines(IEdge _baseEdge, string _text)
         {
             processBaseEdgeTo = _baseEdge.To;
-            ImportScope scope = ImportScope.Capture(dict, _baseEdge.To, includeOrigin: false);
+            ImportScope scope = CaptureImports(_baseEdge);
             return ProcessVertexAndManyLines(_baseEdge, _text, scope);
         }
 
-        private IVertex ProcessVertexAndManyLines(IEdge _baseEdge, string _text, ImportScope scope)
+        private IVertex ProcessVertexAndManyLines(IEdge _baseEdge, string _text, ImportScope scope,
+            int importIndent = 1, bool linearizedImports = false)
         {
             ZeroCodeUtil.ClearZeroCodeUtilDicionaries();
 
@@ -5043,7 +5048,14 @@ namespace m0.ZeroCode
 
             prepareLineInfoList();
 
-            PrepareImportList(scope);
+            // A linearized fragment can contain one explicit root with a body, or
+            // several sibling entries under the synthetic parent.
+            if (linearizedImports && lineInfoList.Count(line =>
+                !line.isEmpty && !line.startsWithLineContinuation && line.tabCount == 1) == 1 &&
+                lineInfoList.Any(line => !line.isEmpty && !line.startsWithLineContinuation && line.tabCount == 2))
+                importIndent = 2;
+
+            PrepareImportList(scope, importIndent);
             ResolveDeferredVertexLinks();
 
             GraphUtil.DeleteEdgeByMeta(baseVertex, "$ParseRoot");
@@ -5100,7 +5112,7 @@ namespace m0.ZeroCode
         public IVertex Process_ManyLinesExcludingParent(IEdge _baseEdge, string _text)
         {
             processBaseEdgeTo = _baseEdge.To;
-            ImportScope scope = ImportScope.Capture(dict, _baseEdge.To, includeOrigin: false);
+            ImportScope scope = CaptureImports(_baseEdge);
 
             IEdge nextEdge = GraphUtil.GetQueryOutFirstEdge(_baseEdge.To, "Next", null);
 
@@ -5134,6 +5146,9 @@ namespace m0.ZeroCode
 
             return returnedVertex;
         }
+
+        private ImportScope CaptureImports(IEdge originalEdge) =>
+            ImportScope.Capture(dict, originalEdge.To, includeOrigin: false, restrictToLanguageMetas: true);
 
         public IVertex Process(IEdge _baseEdge, string _text, CodeRepresentationEnum codeRepresentation, out IEdge rootEdge_new)
         {

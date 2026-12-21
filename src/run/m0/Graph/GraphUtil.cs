@@ -1978,7 +1978,8 @@ namespace m0.Graph
             WalkInEdgesBreadthFirst(
                 IVertex start,
                 IVertex stopExpandingAt = null,
-                IEqualityComparer<IVertex> comparer = null)
+                IEqualityComparer<IVertex> comparer = null,
+                Func<IEdge, bool> followEdge = null)
         {
             if (start == null)
                 yield break;
@@ -1998,7 +1999,7 @@ namespace m0.Graph
                 foreach (IEdge edge in step.Vertex.InEdgesRaw)
                 {
                     IVertex source = edge.From;
-                    if (source != null && visited.Add(source))
+                    if (source != null && (followEdge == null || followEdge(edge)) && visited.Add(source))
                         queue.Enqueue((source, edge, step.Distance + 1));
                 }
             }

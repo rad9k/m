@@ -81,11 +81,6 @@ namespace m0.ZeroCode
 
         private void IndexImports()
         {
-            // Local declarations shadow inherited aliases even when nested below the fragment root.
-            foreach (KeywordMatchFast match in KeywordMatchedSubGraphEdges.Values.Distinct())
-                if (TryGetKeywordImport(match, out ImportScope.Kind kind, out string alias, out IVertex target))
-                    importScope.AddLocal(kind, alias, target);
-
             importsByTarget = new Dictionary<IVertex, List<ImportScope.Binding>>(ReferenceEqualityComparer.Instance);
             foreach (ImportScope.Binding import in importScope.GetCandidates())
             {

@@ -77,15 +77,19 @@ namespace m0.ZeroCode.Helpers
         internal static ImportScope Capture(
             FormalTextLanguageDictinaries dictionaries,
             IVertex origin,
-            bool includeOrigin)
+            bool includeOrigin,
+            bool restrictToLanguageMetas = false)
         {
             var scope = new ImportScope(dictionaries);
-            foreach (var step in GraphUtil.WalkInEdgesBreadthFirst(origin, MinusZero.Instance.Root))
+            IReadOnlySet<IVertex> allowedMetas = restrictToLanguageMetas ? dictionaries.ImportAncestorMetas : null;
+            foreach (var step in GraphUtil.WalkInEdgesBreadthFirst(origin, MinusZero.Instance.Root,
+                followEdge: allowedMetas == null ? null : edge => allowedMetas.Contains(edge.Meta) &&
+                    !FormalTextLanguageDictinaries.IsDefaultImportListVertex(edge.From)))
             {
                 if ((step.Distance == 0 && !includeOrigin) || scope.IsDefaultImportList(step.Vertex))
                     continue;
 
-                scope.AddDeclarations(step.Vertex, step.Distance);
+                scope.AddDeclarations(step.Vertex, step.Distance, restrictToLanguageMetas);
             }
 
             return scope;
@@ -99,13 +103,16 @@ namespace m0.ZeroCode.Helpers
                 || ReferenceEquals(vertex, dictionaries.importDirectMetaList);
         }
 
-        private void AddDeclarations(IVertex owner, int distance)
+        private void AddDeclarations(IVertex owner, int distance, bool directDeclarationsOnly)
         {
             for (int i = 0; i < DeclarationMetas.Length; i++)
             {
                 Kind kind = (Kind)i;
                 foreach (IEdge declaration in GraphUtil.GetQueryOut(owner, DeclarationMetas[i], null))
                 {
+                    if (directDeclarationsOnly && !ReferenceEquals(declaration.From, owner))
+                        continue;
+
                     if (IsDirect(kind))
                     {
                         if (HasImportTarget(declaration.To))
@@ -118,7 +125,8 @@ namespace m0.ZeroCode.Helpers
                         continue;
 
                     foreach (IEdge link in GraphUtil.GetQueryOut(declaration.From, name, null))
-                        if (ReferenceEquals(link.Meta, name) && HasImportTarget(link.To))
+                        if ((!directDeclarationsOnly || ReferenceEquals(link.From, owner)) &&
+                            ReferenceEquals(link.Meta, name) && HasImportTarget(link.To))
                             Add(kind, name.Value.ToString(), link.To, distance);
                 }
             }

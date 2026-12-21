@@ -1,9 +1,11 @@
 ﻿using m0.Foundation;
 using m0.Graph;
 using m0.Util;
+using m0.ZeroTypes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 using static m0.ZeroCode.Text2GraphProcessing;
@@ -25,6 +27,55 @@ namespace m0.ZeroCode.Helpers
 
     public class FormalTextLanguageDictinaries
     {
+        private static readonly ConditionalWeakTable<IVertex, HashSet<IVertex>> importAncestorMetas = new();
+        private static readonly ConditionalWeakTable<IVertex, object> defaultImportLists = new();
+        private static readonly object defaultImportListMarker = new();
+
+        internal IReadOnlySet<IVertex> ImportAncestorMetas =>
+            importAncestorMetas.GetValue(FormalTextLanguageVertex, BuildImportAncestorMetas);
+
+        internal static bool IsDefaultImportListVertex(IVertex vertex) =>
+            defaultImportLists.TryGetValue(vertex, out _);
+
+        private static HashSet<IVertex> BuildImportAncestorMetas(IVertex language)
+        {
+            var metas = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
+            IVertex next = GraphUtil.GetQueryOutFirst(language, "NextAtomEdge", null);
+            if (next != null)
+                metas.Add(next);
+
+            IVertex keywords = GraphUtil.GetQueryOutFirst(language, "Keywords", null);
+            if (keywords == null)
+                return metas;
+
+            var visited = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
+            var pending = new Stack<IVertex>();
+            foreach (IEdge keyword in GraphUtil.GetQueryOut(keywords, "$Keyword", null))
+                pending.Push(keyword.To);
+
+            while (pending.TryPop(out IVertex pattern))
+            {
+                if (pattern == null || !visited.Add(pattern))
+                    continue;
+
+                foreach (IEdge edge in pattern.OutEdges)
+                {
+                    if (ZeroCodeUtil.IsDoubleDolarMeta(edge))
+                        continue;
+
+                    IVertex meta = edge.Meta;
+                    if (meta != null && meta.Value?.ToString() is not ("(?<ANY>)" or "(?<LAST>)"))
+                        metas.Add(meta);
+
+                    // A link's target is a graph referenced by the pattern, not a nested pattern.
+                    if (meta == null || !VertexOperations.IsLink_OldVersion(edge))
+                        pending.Push(edge.To);
+                }
+            }
+
+            return metas;
+        }
+
         public IVertex FormalTextLanguageVertex;
 
         // code visualisation
@@ -139,6 +190,10 @@ namespace m0.ZeroCode.Helpers
             importMetaList.AddExternalReference();
             importDirectList.AddExternalReference();
             importDirectMetaList.AddExternalReference();
+            defaultImportLists.Add(importList, defaultImportListMarker);
+            defaultImportLists.Add(importMetaList, defaultImportListMarker);
+            defaultImportLists.Add(importDirectList, defaultImportListMarker);
+            defaultImportLists.Add(importDirectMetaList, defaultImportListMarker);
 
             CRLFoperator = get("CRLFoperator");
             zCRLFoperator = new zstring(CRLFoperator);
