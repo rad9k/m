@@ -221,6 +221,12 @@ namespace m0.ZeroCode
 
             try
             {
+                // Empty scope queries are valid. Leave the supplied vertex alone
+                // so the executor sees an empty expression on a fresh vertex.
+                if (codeRepresentation == CodeRepresentationEnum.VertexAndManyLines &&
+                    sourceText != null && string.IsNullOrWhiteSpace(sourceText))
+                    return MinusZero.Instance.CreateTempVertex();
+
                 sourceText = sourceText.ReplaceLineEndings("\r\n");
                 switch (codeRepresentation)
                 {
