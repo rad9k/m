@@ -1,0 +1,743 @@
+using m0.Foundation;
+using m0.Graph;
+using m0.Util;
+using m0.ZeroTypes;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace m0.ZeroCode
+{
+    internal sealed partial class Text2GraphSessionFast
+    {
+        void ResetTextualChildrenOrder()
+        {
+            textualChildrenOrderByParent = new Dictionary<IVertex, List<IEdge>>();
+        }
+
+        void RememberTextualChildEdge(IVertex parent, IEdge edge)
+        {
+            if (parent == null || edge == null)
+                return;
+
+            if (textualChildrenOrderByParent == null)
+                ResetTextualChildrenOrder();
+
+            List<IEdge> edges;
+            if (!textualChildrenOrderByParent.TryGetValue(parent, out edges))
+            {
+                edges = new List<IEdge>();
+                textualChildrenOrderByParent.Add(parent, edges);
+            }
+
+            edges.Add(edge);
+        }
+
+        void ReplaceRememberedTextualChildEdge(IVertex parent, IEdge oldEdge, IEdge newEdge)
+        {
+            if (parent == null || oldEdge == null || newEdge == null || textualChildrenOrderByParent == null)
+                return;
+
+            List<IEdge> edges;
+            if (!textualChildrenOrderByParent.TryGetValue(parent, out edges) || edges == null)
+                return;
+
+            for (int i = 0; i < edges.Count; i++)
+                if (object.ReferenceEquals(edges[i], oldEdge))
+                {
+                    edges[i] = newEdge;
+                    return;
+                }
+        }
+
+        bool TryTakeEdgeByReference(List<IEdge> edges, IEdge edge, out IEdge matched)
+        {
+            for (int i = 0; i < edges.Count; i++)
+                if (object.ReferenceEquals(edges[i], edge))
+                {
+                    matched = edges[i];
+                    edges.RemoveAt(i);
+                    return true;
+                }
+
+            matched = null;
+            return false;
+        }
+
+        static bool HasSameEdgeReferencesInTheSameOrder(IList<IEdge> left, IList<IEdge> right)
+        {
+            if (left.Count != right.Count)
+                return false;
+
+            for (int i = 0; i < left.Count; i++)
+                if (!object.ReferenceEquals(left[i], right[i]))
+                    return false;
+
+            return true;
+        }
+
+        void RestoreOutgoingEdgesToTextualOrder(IVertex onlyParent = null)
+        {
+            if (textualChildrenOrderByParent == null || textualChildrenOrderByParent.Count == 0)
+                return;
+
+            List<KeyValuePair<IVertex, List<IEdge>>> parentsInTextualOrder =
+                textualChildrenOrderByParent.ToList();
+
+            foreach (KeyValuePair<IVertex, List<IEdge>> pair in parentsInTextualOrder)
+            {
+                IVertex parent = pair.Key;
+
+                if (onlyParent != null && !object.ReferenceEquals(parent, onlyParent))
+                    continue;
+
+                if (pair.Value == null)
+                    continue;
+
+                if (HasSameEdgeReferencesInTheSameOrder(parent.OutEdgesRaw, pair.Value))
+                    continue;
+                List<IEdge> currentEdges = parent.OutEdgesRaw.ToList();
+
+                if (currentEdges.Count < 2)
+                    continue;
+
+                List<IEdge> remainingEdges = currentEdges.ToList();
+                List<IEdge> reorderedEdges = new List<IEdge>();
+
+                foreach (IEdge edge in pair.Value)
+                {
+                    IEdge matchedEdge;
+
+                    if (TryTakeEdgeByReference(remainingEdges, edge, out matchedEdge))
+                        reorderedEdges.Add(matchedEdge);
+                }
+
+                reorderedEdges.AddRange(remainingEdges);
+
+                if (HasSameEdgeReferencesInTheSameOrder(currentEdges, reorderedEdges))
+                    continue;
+
+                if (reorderedEdges.Count != currentEdges.Count)
+                    continue;
+
+                int firstMismatchIndex = 0;
+                while (firstMismatchIndex < currentEdges.Count &&
+                    object.ReferenceEquals(
+                        currentEdges[firstMismatchIndex],
+                        reorderedEdges[firstMismatchIndex]))
+                    firstMismatchIndex++;
+
+                List<IEdge> preservedPrefix = currentEdges.GetRange(
+                    0,
+                    firstMismatchIndex);
+                List<IEdge> suffixToRecreate = reorderedEdges.GetRange(
+                    firstMismatchIndex,
+                    reorderedEdges.Count - firstMismatchIndex);
+                List<IEdge> suffixToDelete = currentEdges.GetRange(
+                    firstMismatchIndex,
+                    currentEdges.Count - firstMismatchIndex);
+                List<IEdge> recreatedSuffix = new List<IEdge>();
+                Dictionary<IEdge, IEdge> recreatedEdgeByOriginal =
+                    new Dictionary<IEdge, IEdge>();
+
+                foreach (IEdge edge in suffixToRecreate)
+                {
+                    IEdge recreatedEdge = parent.AddEdge(edge.Meta, edge.To);
+                    recreatedSuffix.Add(recreatedEdge);
+                    recreatedEdgeByOriginal.Add(edge, recreatedEdge);
+                }
+
+                foreach (IEdge edge in suffixToDelete)
+                    parent.DeleteEdge(edge);
+
+                UpdateDeferredVertexLinkEdges(
+                    parent,
+                    recreatedEdgeByOriginal);
+
+                List<IEdge> restoredEdges = preservedPrefix;
+                restoredEdges.AddRange(recreatedSuffix);
+                textualChildrenOrderByParent[parent] = restoredEdges;
+            }
+        }
+
+        HashSet<IVertex> SubGraphPreProcessing;
+
+        // Association vertices reached by one link hop from the pre-parse subgraph.
+        // Input and Output sit on an Association edge, which IsLink treats as a link.
+        HashSet<IVertex> oldLinkTargetVertices;
+
+        HashSet<IVertex> newParsedGraphVertices;
+
+        bool newParsedGraphVerticesReady;
+
+        IVertex parseRoot;
+
+        void IndexPreviousGraph()
+        {
+            SubGraphPreProcessing = new HashSet<IVertex>(
+                GraphUtil.GetSubGraphWithoutLinksAsList(baseVertex), ReferenceEqualityComparer.Instance);
+            oldLinkTargetVertices = CollectOneHopLinkTargets(SubGraphPreProcessing);
+            newParsedGraphVertices = null;
+            newParsedGraphVerticesReady = false;
+        }
+
+        // One hop only. Walking onward through $EdgeTarget or $Is would pull in the library.
+        static HashSet<IVertex> CollectOneHopLinkTargets(IEnumerable<IVertex> subgraphVertices)
+        {
+            HashSet<IVertex> linkTargets = new HashSet<IVertex>();
+
+            if (subgraphVertices == null)
+                return linkTargets;
+
+            foreach (IVertex vertex in subgraphVertices)
+            {
+                if (vertex == null || vertex.OutEdgesRaw == null)
+                    continue;
+
+                foreach (IEdge edge in vertex.OutEdgesRaw)
+                {
+                    if (edge == null || edge.To == null)
+                        continue;
+
+                    if (!VertexOperations.IsLink(edge))
+                        continue;
+
+                    linkTargets.Add(edge.To);
+                }
+            }
+
+            return linkTargets;
+        }
+
+        HashSet<IVertex> CollectParsedGraphVertices(IVertex parsedContent)
+        {
+            HashSet<IVertex> vertices = new HashSet<IVertex>();
+
+            if (parsedContent == null)
+                return vertices;
+
+            IEnumerable<IVertex> withoutLinks =
+                GraphUtil.GetSubGraphWithoutLinksAsList(parsedContent);
+
+            if (withoutLinks != null)
+            {
+                foreach (IVertex vertex in withoutLinks)
+                    if (vertex != null)
+                        vertices.Add(vertex);
+            }
+
+            List<IVertex> subgraphVertices = vertices.ToList();
+
+            foreach (IVertex vertex in subgraphVertices)
+            {
+                if (vertex.OutEdgesRaw == null)
+                    continue;
+
+                foreach (IEdge edge in vertex.OutEdgesRaw)
+                {
+                    if (edge == null || edge.To == null)
+                        continue;
+
+                    if (!VertexOperations.IsLink(edge))
+                        continue;
+
+                    vertices.Add(edge.To);
+                }
+            }
+
+            return vertices;
+        }
+
+        void RememberNewParsedGraphVertices()
+        {
+            IVertex parsedContent = null;
+
+            if (parseRoot != null)
+            {
+                IEdge firstParsedEdge = parseRoot.FirstOrDefault();
+
+                if (firstParsedEdge != null)
+                    parsedContent = firstParsedEdge.To;
+            }
+
+            newParsedGraphVertices = CollectParsedGraphVertices(parsedContent);
+            newParsedGraphVerticesReady = true;
+        }
+
+        bool IsVertexInNewParsedGraph(IVertex vertex)
+        {
+            if (!newParsedGraphVerticesReady || vertex == null || newParsedGraphVertices == null)
+                return false;
+
+            return newParsedGraphVertices.Contains(vertex);
+        }
+
+        // Local association copy. Shared library vertices are in the new graph too.
+        bool IsLocalOldLinkTarget(IVertex vertex)
+        {
+            if (vertex == null || oldLinkTargetVertices == null)
+                return false;
+
+            if (!oldLinkTargetVertices.Contains(vertex))
+                return false;
+
+            return !IsVertexInNewParsedGraph(vertex);
+        }
+
+        int CountSimilarEdges(IVertex findHere, IEdge toFind)
+        {
+            if (findHere == null || toFind == null || findHere.OutEdgesRaw == null)
+                return 0;
+
+            int count = 0;
+
+            foreach (IEdge edge in findHere.OutEdgesRaw)
+            {
+                if (edge != null
+                    && GeneralUtil.CompareStrings(edge.Meta, toFind.Meta)
+                    && GeneralUtil.CompareStrings(edge.To, toFind.To))
+                    count++;
+            }
+
+            return count;
+        }
+
+        static bool OutgoingEdgeMatchesMetaAndTo(IEnumerable<IEdge> edges, IEdge reference)
+        {
+            if (edges == null || reference == null)
+                return false;
+
+            foreach (IEdge edge in edges)
+                if (edge != null
+                    && edge.Meta == reference.Meta
+                    && edge.To == reference.To)
+                    return true;
+
+            return false;
+        }
+
+        // $Empty, bootstrap and always-present vertices are shared. A same-valued
+        // copy created while parsing must not inherit their external edges.
+        HashSet<IVertex> SharedVerticesLeftInPlace()
+        {
+            HashSet<IVertex> sharedVertices = new HashSet<IVertex>();
+            IVertex empty = MinusZero.Instance.Empty;
+
+            if (empty != null)
+                sharedVertices.Add(empty);
+
+            IEnumerable<IVertex> bootstrapVertexes =
+                MinusZero.Instance.BootstrapVertexes;
+
+            if (bootstrapVertexes == null)
+                return sharedVertices;
+
+            foreach (IVertex bootstrapVertex in bootstrapVertexes)
+                if (bootstrapVertex != null)
+                    sharedVertices.Add(bootstrapVertex);
+
+            return sharedVertices;
+        }
+
+        static bool IsSharedVertexLeftInPlace(
+            IVertex vertex,
+            HashSet<IVertex> sharedVertices)
+        {
+            if (vertex == null)
+                return false;
+
+            if (sharedVertices != null && sharedVertices.Contains(vertex))
+                return true;
+
+            return vertex.Store != null && vertex.Store.AlwaysPresent;
+        }
+
+        void MoveInEdgesComingFromOutsideOfSubGraphToParseRoot()
+        {
+            // A fresh destination has only the temporary $ParseRoot. No old
+            // targets can need retargeting, regardless of the new graph size.
+            if (baseVertex.OutEdgesRaw.Count == 1 && baseVertex.OutEdgesRaw[0].To == parseRoot)
+                return;
+            if (oldLinkTargetVertices.Count != 0)
+                RememberNewParsedGraphVertices();
+
+            var visited = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
+            HashSet<IVertex> sharedVertices = SharedVerticesLeftInPlace();
+
+            MoveInEdgesComingFromOutsideOfSubGraphToParseRoot_Reccurent(
+                baseVertex,
+                parseRoot.FirstOrDefault().To,
+                visited,
+                sharedVertices);
+        }
+
+        void MoveInEdgesComingFromOutsideOfSubGraphToParseRoot_Reccurent(
+            IVertex iterationRoot,
+            IVertex parsedVertex,
+            HashSet<IVertex> visited,
+            HashSet<IVertex> sharedVertices)
+        {
+            IList<IEdge> OutEdgesRaw = iterationRoot.OutEdgesRaw.ToList();
+
+            foreach (IEdge e in OutEdgesRaw)
+            {
+                if (e.To == parseRoot || visited.Contains(e.To))
+                    continue;
+
+                if (VertexOperations.IsLink(e))
+                {
+                    if (IsLocalOldLinkTarget(e.To))
+                        RetargetUniqueLinkInstanceMetas(e, parsedVertex);
+
+                    continue;
+                }
+
+                visited.Add(e.To);
+
+                IEdge foundInParsed = FindSimilarEdge(parsedVertex, e);
+
+                if (foundInParsed == null || foundInParsed.To == e.To)
+                    continue;
+
+                if (IsSharedVertexLeftInPlace(e.To, sharedVertices))
+                    continue;
+
+                MoveInEdgesComingFromOutsideOfSubGraphToParseVertex_forOneVertex(e.To, foundInParsed.To);
+
+                MoveInEdgesComingFromOutsideOfSubGraphToParseRoot_Reccurent(
+                    e.To,
+                    foundInParsed.To,
+                    visited,
+                    sharedVertices);
+            }
+        }
+
+        static IVertex EdgeVertexSlot(IVertex edgeVertex, IVertex slotMeta)
+        {
+            if (edgeVertex == null || slotMeta == null || edgeVertex.OutEdgesRaw == null)
+                return null;
+
+            foreach (IEdge slotEdge in edgeVertex.OutEdgesRaw)
+                if (slotEdge != null && object.ReferenceEquals(slotEdge.Meta, slotMeta))
+                    return slotEdge.To;
+
+            return null;
+        }
+
+        void RetargetEdgeVertexMetaSlot(
+            IVertex oldAssociation,
+            IVertex newAssociation,
+            IVertex instanceFrom,
+            IVertex instanceTo)
+        {
+            IVertex fromSlot = m0.ZeroTypes.Edge.From_meta;
+            IVertex metaSlot = m0.ZeroTypes.Edge.Meta_meta;
+            IVertex toSlot = m0.ZeroTypes.Edge.To_meta;
+
+            if (fromSlot == null
+                || metaSlot == null
+                || toSlot == null
+                || oldAssociation == null
+                || oldAssociation.InEdgesRaw == null)
+                return;
+
+            foreach (IEdge metaSlotEdge in oldAssociation.InEdgesRaw.ToList())
+            {
+                if (metaSlotEdge == null || metaSlotEdge.From == null)
+                    continue;
+
+                if (!object.ReferenceEquals(metaSlotEdge.Meta, metaSlot))
+                    continue;
+
+                if (!object.ReferenceEquals(EdgeVertexSlot(metaSlotEdge.From, fromSlot), instanceFrom))
+                    continue;
+
+                if (!object.ReferenceEquals(EdgeVertexSlot(metaSlotEdge.From, toSlot), instanceTo))
+                    continue;
+
+                RetargetOutgoingEdgePreservingIndex(
+                    metaSlotEdge,
+                    metaSlot,
+                    newAssociation);
+            }
+        }
+
+        // Unique link pair only. Does not walk children and does not move other in-edges.
+        void RetargetUniqueLinkInstanceMetas(IEdge linkEdge, IVertex parsedParent)
+        {
+            try
+            {
+                if (linkEdge == null || linkEdge.To == null || parsedParent == null)
+                    return;
+
+                if (CountSimilarEdges(parsedParent, linkEdge) != 1)
+                    return;
+
+                IEdge found = FindSimilarEdge(parsedParent, linkEdge);
+
+                if (found == null
+                    || found.To == null
+                    || object.ReferenceEquals(found.To, linkEdge.To))
+                    return;
+
+                IVertex oldAssociation = linkEdge.To;
+                IVertex newAssociation = found.To;
+
+                if (oldAssociation.MetaInEdgesRaw == null || SubGraphPreProcessing == null)
+                    return;
+
+                foreach (IEdge metaInEdge in oldAssociation.MetaInEdgesRaw.ToList())
+                {
+                    if (metaInEdge == null || metaInEdge.From == null)
+                        continue;
+
+                    if (SubGraphPreProcessing.Contains(metaInEdge.From))
+                        continue;
+
+                    bool matchedOutEdges = false;
+
+                    try
+                    {
+                        matchedOutEdges = OutgoingEdgeMatchesMetaAndTo(
+                            metaInEdge.From.ToList(),
+                            metaInEdge);
+                    }
+                    catch
+                    {
+                    }
+
+                    if (!matchedOutEdges)
+                        continue;
+
+                    bool retargeted = false;
+
+                    foreach (IEdge outgoingEdge in metaInEdge.From.ToList())
+                        if (outgoingEdge.Meta == metaInEdge.Meta && outgoingEdge.To == metaInEdge.To)
+                        {
+                            OutgoingEdgeRetargetResult result =
+                                RetargetOutgoingEdgePreservingIndex(
+                                    outgoingEdge,
+                                    newAssociation,
+                                    outgoingEdge.To);
+
+                            if (result == OutgoingEdgeRetargetResult.Retargeted)
+                                retargeted = true;
+                        }
+
+                    if (retargeted)
+                        RetargetEdgeVertexMetaSlot(
+                            oldAssociation,
+                            newAssociation,
+                            metaInEdge.From,
+                            metaInEdge.To);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        IEdge FindSimilarEdge(IVertex findHere, IEdge toFind)
+        {
+            List<IEdge> matches = findHere.OutEdgesRaw
+                .Where(e => e != null
+                    && GeneralUtil.CompareStrings(e.Meta, toFind.Meta)
+                    && GeneralUtil.CompareStrings(e.To, toFind.To))
+                .ToList();
+
+            IEdge found = null;
+
+            if (matches.Count > 0)
+            {
+                int sourceOccurrence = GetMatchingEdgeOccurrence(toFind.From, toFind);
+
+                if (sourceOccurrence > 0 && sourceOccurrence <= matches.Count)
+                    found = matches[sourceOccurrence - 1];
+                else
+                    found = matches[0];
+            }
+
+            return found;
+        }
+
+        static int OutgoingEdgeIndex(IVertex from, IEdge edge)
+        {
+            if (from == null || edge == null || from.OutEdgesRaw == null)
+                return -1;
+
+            IList<IEdge> edges = from.OutEdgesRaw;
+
+            for (int index = 0; index < edges.Count; index++)
+                if (object.ReferenceEquals(edges[index], edge))
+                    return index;
+
+            return -1;
+        }
+
+        enum OutgoingEdgeRetargetResult
+        {
+            Skipped,
+            Retargeted,
+            DeleteDidNotRemoveEdge
+        }
+
+        // Delete then Add appends the edge. Move it back so siblings keep their order.
+        static OutgoingEdgeRetargetResult RetargetOutgoingEdgePreservingIndex(
+            IEdge edge,
+            IVertex meta,
+            IVertex to)
+        {
+            if (edge == null || edge.From == null)
+                return OutgoingEdgeRetargetResult.Skipped;
+
+            IVertex from = edge.From;
+            IList<IEdge> outEdges = from.OutEdgesRaw;
+
+            if (outEdges == null)
+                return OutgoingEdgeRetargetResult.Skipped;
+
+            int index = OutgoingEdgeIndex(from, edge);
+            int countBeforeDelete = outEdges.Count;
+
+            from.DeleteEdge(edge);
+
+            if (outEdges.Count == countBeforeDelete)
+                return OutgoingEdgeRetargetResult.DeleteDidNotRemoveEdge;
+
+            from.AddEdge(meta, to);
+
+            int lastIndex = outEdges.Count - 1;
+
+            if (index >= 0 &&
+                index < lastIndex &&
+                outEdges is ExtandableList<IEdge> extensibleOutEdges)
+                extensibleOutEdges.MoveItemWithoutCallbacks(lastIndex, index);
+
+            return OutgoingEdgeRetargetResult.Retargeted;
+        }
+
+        void MoveInEdgesComingFromOutsideOfSubGraphToParseVertex_forOneVertex(IVertex existing, IVertex parsedVertex)
+        {
+            IList<IEdge> InEdgesRaw = existing.InEdgesRaw.ToList();
+
+            foreach (IEdge e in InEdgesRaw)
+                if (!SubGraphPreProcessing.Contains(e.From))
+                    RetargetOutgoingEdgePreservingIndex(e, e.Meta, parsedVertex);
+
+            IList<IEdge> MetaInEdgesRaw = existing.MetaInEdgesRaw.ToList();
+
+            foreach (IEdge e in MetaInEdgesRaw)
+                if (!SubGraphPreProcessing.Contains(e.From))
+                {
+                    foreach (IEdge outgoingEdge in e.From.ToList())
+                        if (outgoingEdge.Meta == e.Meta && outgoingEdge.To == e.To)
+                            RetargetOutgoingEdgePreservingIndex(
+                                outgoingEdge,
+                                parsedVertex,
+                                outgoingEdge.To);
+                }
+        }
+
+        void MoveTriggersToParseRoot()
+        {
+            IVertex System = GraphUtil.GetQueryOutFirst(MinusZero.Instance.Root, null, "System");
+            IVertex Meta = GraphUtil.GetQueryOutFirst(System, null, "Meta");
+            IVertex Base = GraphUtil.GetQueryOutFirst(Meta, null, "Base");
+            IVertex Vertex = GraphUtil.GetQueryOutFirst(Base, null, "Vertex");
+            IVertex GraphChangeTriggerDollar = GraphUtil.GetQueryOutFirst(Vertex, null, "$GraphChangeTrigger");
+
+            foreach (IEdge e in GraphUtil.GetQueryOut(baseVertex, "$GraphChangeTrigger", null))
+            {
+                IVertex newGraphChangeTrigger = parseRoot.OutEdges[0].To.AddVertex(GraphChangeTriggerDollar, e.To.Value);
+
+                foreach (IEdge ee in e.To)
+                    newGraphChangeTrigger.AddEdge(ee.Meta, ee.To);
+
+                e.From.DeleteEdge(e);
+            }
+        }
+
+        void AddError(int lineNumber, string value)
+        {
+            IVertex System = GraphUtil.GetQueryOutFirst(MinusZero.Instance.Root, null, "System");
+            IVertex Meta = GraphUtil.GetQueryOutFirst(System, null, "Meta");
+            IVertex smz = GraphUtil.GetQueryOutFirst(Meta, null, "ZeroTypes");
+
+            IVertex Exception = GraphUtil.GetQueryOutFirst(smz, null, "Exception");
+
+            IVertex error = VertexOperations.AddInstance(errorList, Exception);
+
+            error.AddVertex(GraphUtil.GetQueryOutFirst(Exception, null, "Where"), lineNumber.ToString());
+
+            IVertex ExceptionLevelEnum = GraphUtil.GetQueryOutFirst(smz, null, "ExceptionLevelEnum");
+
+            error.AddEdge(GraphUtil.GetQueryOutFirst(Exception, null, "Type"), GraphUtil.GetQueryOutFirst(ExceptionLevelEnum, null, "Error"));
+
+            GraphUtil.SetVertexValue(error, GraphUtil.GetQueryOutFirst(Exception, null, "What"), value);
+        }
+
+        void DeleteAllEdgesFromBaseVertex()
+        {
+            List<List<IEdge>> toDelete = new List<List<IEdge>>();
+
+            foreach (IEdge e in baseVertex.ToList())
+                if (!GeneralUtil.CompareStrings(e.Meta, "$ParseRoot") && !GeneralUtil.CompareStrings(e.Meta, "$GraphChangeTrigger"))
+                    toDelete.Add(GraphUtil.GetSubGraphAsEdgesWithoutLinksAsList(e));
+
+            foreach (List<IEdge> edgesList in toDelete)
+                foreach (IEdge e in edgesList)
+                    e.From.DeleteEdge(e);
+        }
+
+        void MoveAllParseRootEdgesToBaseVertex()
+        {
+            if (parseRoot.OutEdges.Count == 0)
+                return;
+
+            IVertex source = parseRoot.First().To;
+            object firstValue = source.Value;
+            var moved = new Dictionary<IEdge, IEdge>(ReferenceEqualityComparer.Instance);
+
+            foreach (IEdge e in source.OutEdgesRaw.ToList())
+            {
+                moved[e] = baseVertex.AddEdge(e.Meta, e.To);
+                e.From.DeleteEdge(e);
+            }
+
+            TransferRootLinks(source, baseVertex, moved);
+            GraphUtil.DeleteEdgeByMeta(baseVertex, "$ParseRoot");
+
+            baseVertex.Value = firstValue;
+        }
+
+        void MoveInEdgesFromOneVertexToAnother(IEdge fromEdge, IEdge toEdge)
+        {
+            IVertex fromVertex = fromEdge.To;
+            IVertex toVertex = toEdge.To;
+
+            IList<IEdge> InEdgesRaw = fromVertex.InEdgesRaw.ToList();
+
+            foreach (IEdge e in InEdgesRaw)
+            {
+                if (e.From == fromEdge.From && e.Meta == fromEdge.Meta)
+                    e.From.AddEdge(toEdge.Meta, toVertex);
+                else
+                    e.From.AddEdge(e.Meta, toVertex);
+
+                e.From.DeleteEdge(e);
+            }
+
+            IList<IEdge> MetaInEdgesRaw = fromVertex.MetaInEdgesRaw.ToList();
+
+            foreach (IEdge e in MetaInEdgesRaw)
+            {
+                foreach (IEdge ee in e.From.ToList())
+                    if (ee.Meta == e.Meta && ee.To == e.To)
+                    {
+                        e.From.AddEdge(toVertex, e.To);
+                        e.From.DeleteEdge(ee);
+                    }
+            }
+        }
+    }
+}

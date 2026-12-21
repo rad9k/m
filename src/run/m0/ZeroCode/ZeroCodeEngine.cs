@@ -41,7 +41,7 @@ namespace m0.ZeroCode
 
             CodeRepresentationEnum codeRepresentation = CodeRepresentationEnumHelper.GetEnum(codeRepresentation_Vertex);
 
-            Text2GraphProcessing instance = new Text2GraphProcessing(formalTextLanguage_Vertex);
+            var instance = new Text2GraphProcessingFast(formalTextLanguage_Vertex);
 
             return instance.Process(rootEdge, text, codeRepresentation, out rootEdge_new);
         }
@@ -75,7 +75,7 @@ namespace m0.ZeroCode
 
         public IVertex Parse(IVertex formalTextLanguage, IEdge rootEdge, string text, CodeRepresentationEnum codeRepresentation, out IEdge rootEdge_new)
         {
-            Text2GraphProcessing instance = new Text2GraphProcessing(formalTextLanguage);            
+            var instance = new Text2GraphProcessingFast(formalTextLanguage);
 
             return instance.Process(rootEdge, text, codeRepresentation, out rootEdge_new);
         }

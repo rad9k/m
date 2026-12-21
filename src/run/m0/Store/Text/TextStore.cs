@@ -94,6 +94,7 @@ namespace m0.Store.Text
             }
 
             Text2GraphProcessing.RetryAllDeferredVertexLinks();
+            Text2GraphProcessingFast.RetryAllDeferredVertexLinks();
         }
 
         public override void CommitTransaction()
