@@ -13,6 +13,8 @@ namespace m0.ZeroCode
 {
     internal sealed partial class Graph2TextProcessingFast
     {
+        public static bool PreserveFullIsLink = true;
+
         private readonly FormalTextLanguageDictionariesFast dict;
         private readonly Dictionary<string, Match[]> templates = new(StringComparer.Ordinal);
         private readonly Dictionary<IVertex, bool> linkMetas = new(ReferenceEqualityComparer.Instance);

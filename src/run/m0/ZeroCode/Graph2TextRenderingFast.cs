@@ -198,7 +198,14 @@ namespace m0.ZeroCode
             SourceAppend("@$Is");
             AppendDoubleColon();
 
-            AppendAsLink(e.To, null, false, Owner(e));
+            if (!PreserveFullIsLink)
+            {
+                AppendAsLink(e.To, null, false, Owner(e));
+                return;
+            }
+
+            string fullLink = new RootLinkWriterFast().Process(dict, this, e.To);
+            SourceAppend(ZeroCodeCommon.stringToLinkString(dict, fullLink, false));
         }
 
         void AppendDoubleColon()

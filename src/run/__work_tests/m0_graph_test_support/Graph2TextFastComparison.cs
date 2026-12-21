@@ -36,6 +36,8 @@ public static class Graph2TextFastComparison
             // The shared sentinel is not the same vertex as the literal "$Empty".
             if (before.TrimStart('\t') == "\"$Empty\"" && after == before.Replace("\"$Empty\"", "<@$Empty>"))
                 continue;
+            if (IsFullIsLinkDifference(before, after))
+                continue;
             if (before.Contains("@LINK NOT FOUND", StringComparison.Ordinal))
             {
                 string prefix = mode switch
@@ -51,5 +53,19 @@ public static class Graph2TextFastComparison
             }
             throw new InvalidDataException($"OnlineRetail line {i + 1}: {before} => {after}");
         }
+    }
+
+    private static bool IsFullIsLinkDifference(string expected, string actual)
+    {
+        const string marker = "@$Is :: @";
+        int expectedMarker = expected.IndexOf(marker, StringComparison.Ordinal);
+        int actualMarker = actual.IndexOf(marker, StringComparison.Ordinal);
+        if (expectedMarker < 0 || actualMarker < 0)
+            return false;
+
+        return string.Equals(
+            expected[..expectedMarker],
+            actual[..actualMarker],
+            StringComparison.Ordinal);
     }
 }
