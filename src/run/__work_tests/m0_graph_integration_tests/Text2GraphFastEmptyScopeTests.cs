@@ -4,6 +4,7 @@ using m0.Graph;
 using m0.Graph.ExecutionFlow;
 using m0.ZeroCode;
 using m0.ZeroTypes;
+using m0_graph_test_support;
 
 namespace m0_graph_integration_tests;
 
@@ -14,17 +15,40 @@ public sealed class Text2GraphFastEmptyScopeTests
     [InlineData("")]
     [InlineData(" \t")]
     [InlineData("\r\n\t\r\n")]
-    public void BlankQueryKeepsTheLegacyEmptyExpression(string query)
+    public void BlankQueryCompilesToAnUnfilteredQueryExpression(string query)
     {
         var runtime = MinusZero.Instance;
         using var actual = runtime.CreateTempVertex();
         var mode = CodeRepresentationEnum.VertexAndManyLines;
-        var errors = runtime.DefaultFormalTextParser.Parse(new EdgeBase(null, null, actual), query, mode, out var replacement);
+        var interaction = runtime.UserInteraction;
+        var capture = new ParserExceptionCapture();
+        IVertex errors;
+        IEdge replacement;
+        runtime.SetUserInteraction(capture);
+        try
+        {
+            errors = runtime.DefaultFormalTextParser.Parse(new EdgeBase(null, null, actual), query, mode, out replacement);
+        }
+        finally
+        {
+            runtime.SetUserInteraction(interaction);
+        }
+        Assert.True(capture.Error == null, capture.Error);
         Assert.NotNull(errors);
         Assert.Empty(errors.OutEdgesRaw);
         Assert.Null(replacement);
-        Assert.Empty(actual.OutEdgesRaw);
-        Assert.NotNull(actual.GetAll(false, query));
+        Assert.Equal("Query", Assert.Single(actual.OutEdgesRaw).To.Value);
+        using var source = runtime.CreateTempVertex();
+        var target = source.AddVertex(runtime.Empty, "Target");
+        Assert.Same(target, Assert.Single(source.GetAll(false, query)).To);
+    }
+
+    private sealed class ParserExceptionCapture : NoOpUserInteraction
+    {
+        public string? Error { get; private set; }
+
+        public override void InteractionOutputException(IVertex exception) =>
+            Error = GraphUtil.GetQueryOutFirst(exception, "What", null)?.Value?.ToString();
     }
 
     [Fact]

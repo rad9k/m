@@ -149,7 +149,20 @@ namespace m0.ZeroCode
 
             parseRoot = baseVertex.AddVertex(parseRootMeta, "");
 
-            ProcessTextPart(parseRoot, 0, lineInfoList.Count - 1);
+            if (string.IsNullOrWhiteSpace(sourceText) &&
+                dict.emptyKeywordByGroups.TryGetValue("", out var emptyKeywords) && emptyKeywords.Count > 0)
+            {
+                // In ZeroCode a blank query selects all outgoing edges. Emit the
+                // language's bare atom just like a query with a value, but unfiltered.
+                var stack = new ParsingStack(this, 0, lineInfoList.Count - 1);
+                stack.GoToLine(0);
+                stack.lineParent = parseRoot;
+                var candidates = CreateSpecialKeyword(stack, "", 0, SpecialKeywordType.EmptyKeyword,
+                    possible_newVertexKeyword: null, possible_emptyKeyword: emptyKeywords, possible_linkKeyword: null);
+                AddKeywordVertex(stack, parseRoot, candidates[0]);
+            }
+            else
+                ProcessTextPart(parseRoot, 0, lineInfoList.Count - 1);
             if (parseRoot.OutEdgesRaw.Count == 0 && !errorList.Any())
                 AddError(0, "SYNTAX ERROR");
 
@@ -221,12 +234,6 @@ namespace m0.ZeroCode
 
             try
             {
-                // Empty scope queries are valid. Leave the supplied vertex alone
-                // so the executor sees an empty expression on a fresh vertex.
-                if (codeRepresentation == CodeRepresentationEnum.VertexAndManyLines &&
-                    sourceText != null && string.IsNullOrWhiteSpace(sourceText))
-                    return MinusZero.Instance.CreateTempVertex();
-
                 sourceText = sourceText.ReplaceLineEndings("\r\n");
                 switch (codeRepresentation)
                 {
