@@ -1,9 +1,9 @@
 System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 ""
 	<@Structure\System :: "OnlineRetail">
-		<@$Is :: @Structure\System>
+		<@$Is :: @Quick\Structure\System>
 		<@Structure\Model :: "OnlineRetailModel">
-			<@$Is :: @Structure\Model>
+			<@$Is :: @Quick\Structure\Model>
 			class "Product"
 				attribute "BusinessID" @String
 					<@$BusinessIdShortName :: "product">
@@ -72,13 +72,13 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				aggregation "User" @OnlineRetail\OnlineRetailModel\User "0":"-1"
 				aggregation "Category" @OnlineRetail\OnlineRetailModel\Category "0":"-1"
 			<@UX\UXContainer :: "Order state">
-				<@$Is :: @UX\UXContainer>
+				<@$Is :: @System\Meta\ZeroTypes\UX\UXContainer>
 				<@IsExpanded :: "True">
 				<@HasMiniatures :: "True">
 				<@Scale :: "60">
 				<@BaseEdge :: "">
 					<@$Is :: @Edge>
-					<@From :: @Start:\Examples\'OnlineRetail.m0t'\$Store:>
+					<@From :: @$CodeRoot>
 					<@Meta :: @$Empty>
 				<@SelectedEdges :: "">
 				<@ShowSelectedEdgesBaseEdge :: "False">
@@ -167,8 +167,8 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
 						<@Position :: "">
 							<@$Is :: @UX\Position>
-							<@X :: "318.6216666666662">
-							<@Y :: "158.04333333333344">
+							<@X :: "318.62166666666667">
+							<@Y :: "158.0433333333333">
 						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
 						<@ShowMeta :: "True">
 						<@RoundEdgeSize :: "8">
@@ -194,55 +194,19 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"4">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"3">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
 							<@BaseEdge :: "">
 								<@Edge\From :: @OnlineRetail\OnlineRetailModel\OrderState\PaymentStarted>
 								<@Edge\Meta :: @Automata\State\Transition>
-								<@Edge\To :: @$Empty>
-							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
-							<@EndAnchor :: @UX\LineEndEnum\Arrow>
-							<@HideLabel :: "True">
-
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"3">>>
-					<@Item :: "">
-						<@$Is :: @UX\RectangleVisualiserItem>
-						<@Scale :: "100">
-						<@ShowIcons :: "True">
-						<@FontSize :: "14">
-						<@FormalTextLanguageProcessing :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
-						<@Position :: "">
-							<@$Is :: @UX\Position>
-							<@X :: "305.6183333333329">
-							<@Y :: "218.0433333333332">
-						<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State>
-						<@ShowMeta :: "True">
-						<@RoundEdgeSize :: "8">
-						<@BackgroundColor :: "VeryVeryVeryLightGreen">
-							<@$Is :: @UX\Color>
-							<@Red :: "237">
-							<@Green :: "255">
-							<@Blue :: "237">
-							<@Opacity :: "255">
-						<@BaseEdge :: "">
-							<@$Is :: @Edge>
-							<@From :: @OnlineRetail\OnlineRetailModel\OrderState>
-							<@Meta :: @Automata\State>
-							<@To :: @$Empty>
-						<@Decorator :: "">
-							<@$Is :: @UX\LineDecorator>
-							<@Scale :: "100">
-							<@BaseEdge :: "">
-								<@Edge\From :: @$Empty>
-								<@Edge\Meta :: @Automata\State\Transition>
 								<@Edge\To :: @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder>
 							<@UXTemplate :: @System\Data\UX\Templates\ZeroUML\State\Transition>
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"5">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"4">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -314,7 +278,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"6">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"5">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -350,7 +314,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"7">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"6">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -386,7 +350,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"8">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"7">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
@@ -398,7 +362,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"9">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"8">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -434,7 +398,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"10">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"9">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -494,7 +458,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"11">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"10">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -530,7 +494,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"12">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"11">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -566,7 +530,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"13">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"12">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
@@ -578,7 +542,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"15">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"14">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -614,7 +578,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"14">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"13">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -674,7 +638,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"16">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"15">>>
 						<@Decorator :: "">
 							<@$Is :: @UX\LineDecorator>
 							<@Scale :: "100">
@@ -686,7 +650,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 							<@EndAnchor :: @UX\LineEndEnum\Arrow>
 							<@HideLabel :: "True">
 
-							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"13">>>
+							<@ToItem :: @OnlineRetail\OnlineRetailModel\'Order state'\Item:\Item:<<"12">>>
 					<@Item :: "">
 						<@$Is :: @UX\RectangleVisualiserItem>
 						<@Scale :: "100">
@@ -721,6 +685,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				state "PaymentStarted"
 					transition @OnlineRetail\OnlineRetailModel\OrderState\PaymentFailed
 					transition @$Empty
+					transition @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
 				state "PaymentCompleted"
 					transition @OnlineRetail\OnlineRetailModel\OrderState\CollectingOrder
 				state "PaymentFailed"
@@ -751,7 +716,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 				state "ReturnDeclined"
 			enum "CardBrand" {"Visa", "Mastercard"}
 			<@UX\UXContainer :: "Data model">
-				<@$Is :: @UX\UXContainer>
+				<@$Is :: @System\Meta\ZeroTypes\UX\UXContainer>
 				<@IsExpanded :: "True">
 				<@HasMiniatures :: "True">
 				<@Scale :: "100">
@@ -1208,7 +1173,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 						<@Meta :: @Automata>
 						<@To :: @OnlineRetail\OnlineRetailModel\OrderState>
 		<@Component :: "BackendService">
-			<@$Is :: @Structure\Component>
+			<@$Is :: @Quick\Structure\Component>
 			package "Maintenance"
 				import @Start:\Examples\'OnlineRetailDB.m0t'\$Store:\OnlineRetailDB direct meta
 				import @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel direct meta
@@ -1586,13 +1551,13 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 
 					return "ERROR"
 		<@UX\UXContainer :: "OnlineRetail">
-			<@$Is :: @UX\UXContainer>
+			<@$Is :: @System\Meta\ZeroTypes\UX\UXContainer>
 			<@IsExpanded :: "True">
 			<@HasMiniatures :: "True">
 			<@Scale :: "70">
 			<@BaseEdge :: "">
 				<@$Is :: @Edge>
-				<@From :: @Start:\Examples\'OnlineRetail.m0t'\$Store:>
+				<@From :: @$CodeRoot>
 				<@Meta :: @Structure\System>
 				<@To :: @OnlineRetail>
 			<@SelectedEdges :: "">

@@ -7567,6 +7567,44 @@ namespace m0.UIWpf.UX
             return new List<IUXItem>();
         }
 
+        static bool HasDefinedToDiagramItemTestQuery(UXDecoratorTemplate decoratorTemplate)
+        {
+            return decoratorTemplate != null
+                && !string.IsNullOrEmpty(decoratorTemplate.ToDiagramItemTestQuery);
+        }
+
+        static bool MatchesToDiagramItemTestQuery(UXDecoratorTemplate decoratorTemplate, IUXItem toItem)
+        {
+            if (decoratorTemplate == null || toItem == null || toItem.Vertex == null)
+                return false;
+
+            if (!HasDefinedToDiagramItemTestQuery(decoratorTemplate))
+                return true;
+
+            return toItem.Vertex.Get(false, decoratorTemplate.ToDiagramItemTestQuery) != null;
+        }
+
+        static UXDecoratorTemplate PreferDecoratorTemplate(
+            UXDecoratorTemplate currentlyPreferredTemplate,
+            UXDecoratorTemplate candidateTemplate)
+        {
+            if (candidateTemplate == null)
+                return currentlyPreferredTemplate;
+
+            if (currentlyPreferredTemplate == null)
+                return candidateTemplate;
+
+            bool currentlyPreferredHasDefinedQuery =
+                HasDefinedToDiagramItemTestQuery(currentlyPreferredTemplate);
+            bool candidateHasDefinedQuery =
+                HasDefinedToDiagramItemTestQuery(candidateTemplate);
+
+            if (currentlyPreferredHasDefinedQuery && !candidateHasDefinedQuery)
+                return currentlyPreferredTemplate;
+
+            return candidateTemplate;
+        }
+
         public UXDecoratorTemplate GetLineDefinition(IEdge e, IUXItem item, IUXItem toItem)
         {
             // Vertex / Edge handling << that was replaced by if(edgeTestQuery != null && edgeTestQuery != ""){ below
@@ -7582,19 +7620,22 @@ namespace m0.UIWpf.UX
                 string edgeTestQuery = tem.EdgeTestQuery;
 
                 bool canReturn = true;
+                bool matchesToDiagramItem = MatchesToDiagramItemTestQuery(tem, toItem);
 
                 if (tem.SupportEmptyMetaEdge)
                 {
-                    if (e.Meta.Value.ToString() == "$Empty")
-                        tem_found_EmptyMetaEdge = tem;
+                    if (e.Meta.Value.ToString() == "$Empty" && matchesToDiagramItem)
+                        tem_found_EmptyMetaEdge = PreferDecoratorTemplate(
+                            tem_found_EmptyMetaEdge,
+                            tem);
 
                     canReturn = false;
                 }
 
-                if (tem.SupportAnyMetaEdge)
-                    tem_found_AnyMetaEdge = tem;
-
-
+                if (tem.SupportAnyMetaEdge && matchesToDiagramItem)
+                    tem_found_AnyMetaEdge = PreferDecoratorTemplate(
+                        tem_found_AnyMetaEdge,
+                        tem);
 
                 if (edgeTestQuery != null && edgeTestQuery != "")
                 {
@@ -7611,19 +7652,19 @@ namespace m0.UIWpf.UX
                             canReturn = true;
                 }
 
-                if (canReturn)
+                if (canReturn && matchesToDiagramItem)
                 {
-                    string toDiagramItemTestQuery = tem.ToDiagramItemTestQuery;
-
-                    if (toDiagramItemTestQuery != null
-                        && toItem.Vertex.Get(false, toDiagramItemTestQuery) != null)
-                    {
-                        if (edgeTestQuery != null && edgeTestQuery != "")
-                            tem_found_EdgeTestQueries = tem;
+                    if (edgeTestQuery != null && edgeTestQuery != "")
+                        tem_found_EdgeTestQueries = PreferDecoratorTemplate(
+                            tem_found_EdgeTestQueries,
+                            tem);
+                    else
+                        if (tem_found_EmptyMetaEdge == null)
+                            tem_found_EmptyMetaEdge = tem;
                         else
-                            if (tem_found_EmptyMetaEdge == null)
+                            if (!HasDefinedToDiagramItemTestQuery(tem_found_EmptyMetaEdge)
+                                && HasDefinedToDiagramItemTestQuery(tem))
                                 tem_found_EmptyMetaEdge = tem;
-                    }
                 }
             }
 

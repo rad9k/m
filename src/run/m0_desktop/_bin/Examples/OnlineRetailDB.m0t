@@ -1,7 +1,7 @@
 System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 ""
 	<@Structure\Database :: "OnlineRetailDB">
-		<@$Is :: @Structure\Database>
+		<@$Is :: @Quick\Structure\Database>
 		<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Shop :: "MyShop">
 			<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Shop>
 			<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Category :: "">
@@ -168,26 +168,26 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Description :: "Undated weekly planner with goal tracking and a ribbon bookmark.">
 			<@User :: "">
 				<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\User>
-				<@BusinessID :: "urn:m0:user:01a284a2-6985-7402-a360-d3b355a437f4">
+				<@BusinessID :: "urn:m0:user:01a29dad-6130-7acc-8e6b-e9b5e996c21f">
 				<@Name :: "John">
 				<@Surname :: "Brown">
 				<@Email :: "john.brown@gmail.com">
-				<@PasswordHash :: "pbkdf2-sha256$600000$jiLR9y6ZYZsHoswAZEyLMA==$dexyYGJiEOsxSHwFwOjRU4ZsvZVpUtPJOpc9UyPoetg=">
+				<@PasswordHash :: "pbkdf2-sha256$600000$jTm9sxXrO6hKvJyEDUJNgQ==$5I1mU6fNB4XOrIvXyFdiViN0M7Ie2nkuHF79UXiBcQI=">
 				<@Token :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
-					<@TokenString :: "token_ArE8pO9G09nF41DxdF1_WPyeqJZHWQZ5-elH_vmul6s">
+					<@TokenString :: "token_GtkieiF6Vteg6kpYddhWA6_4OZTFz7N5XKh5Kyyyimg">
 					<@Expiry :: "">
 						<@$Is :: @DateTime>
 						<@Year :: "2026">
 						<@Month :: "12">
-						<@Day :: "17">
-						<@Hour :: "17">
-						<@Minute :: "32">
-						<@Second :: "46">
-						<@Millisecond :: "241">
+						<@Day :: "22">
+						<@Hour :: "14">
+						<@Minute :: "15">
+						<@Second :: "15">
+						<@Millisecond :: "399">
 				<@Address :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Address>
-					<@BusinessID :: "urn:m0:address:01a284a2-6a26-749a-8895-940529037074">
+					<@BusinessID :: "urn:m0:address:01a29dad-61ca-7ea5-abcd-1c422c8ce86a">
 					<@AddressLine1 :: "42 Kensington Park Road">
 					<@AddressLine2 :: "">
 					<@PostalCode :: "W11 3BU">
@@ -195,7 +195,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Country :: "United Kingdom">
 				<@PaymentMethod :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\CardPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a284a2-6a26-74a2-87d5-d5aa2734fefb">
+					<@BusinessID :: "urn:m0:pay_method:01a29dad-61ca-791b-b68e-fbb1aa7760e0">
 					<@Owner :: "John Brown">
 					<@NumberLast4 :: "5432">
 					<@ExpiryMonth :: "1">
@@ -205,96 +205,37 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@ProviderCustomerId :: "cus_R9x8K2mPqL0vWz">
 				<@PaymentMethod :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\PayPalPaymentMethod>
-					<@BusinessID :: "urn:m0:pay_method:01a284a2-6a27-735d-90fa-7c31c04e5557">
+					<@BusinessID :: "urn:m0:pay_method:01a29dad-61cb-783a-9dfe-1ab0b097c44b">
 					<@Email :: "e-mail">
 					<@PayerId :: "BygeLlrpZF">
 				<@Order :: "">
 					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Order>
-					<@Payment :: "">
-					<@BusinessID :: "urn:m0:order:01a284a2-6a27-75e3-923d-690a5f7eb33e">
+					<@BusinessID :: "urn:m0:order:01a29dad-61cb-7283-b35a-2e73e63c2386">
 					<@Address :: @OnlineRetailDB\MyShop\User:\Address:>
 					<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Product :: @OnlineRetailDB\MyShop\Category:<<"1">>\Product:<<"3">>>
 					<@Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Product :: @OnlineRetailDB\MyShop\Category:<<"3">>\Product:<<"2">>>
 					<@Payment :: "">
 						<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Payment>
-						<@BusinessID :: "urn:m0:payment:01a284a2-6a3a-79a4-9892-1119fcabfdf0">
+						<@BusinessID :: "urn:m0:payment:01a29dad-61d1-7d5e-a5fd-c7e91dae4f10">
 						<@PaymentStartedTimestamp :: "">
 							<@$Is :: @DateTime>
 							<@Year :: "2026">
 							<@Month :: "12">
-							<@Day :: "17">
-							<@Hour :: "16">
-							<@Minute :: "32">
-							<@Second :: "46">
-							<@Millisecond :: "266">
+							<@Day :: "22">
+							<@Hour :: "13">
+							<@Minute :: "15">
+							<@Second :: "15">
+							<@Millisecond :: "409">
 						<@PaymentSuccededTimestamp :: "">
 							<@$Is :: @DateTime>
 							<@Year :: "2026">
 							<@Month :: "12">
-							<@Day :: "17">
-							<@Hour :: "16">
-							<@Minute :: "32">
-							<@Second :: "46">
-							<@Millisecond :: "266">
+							<@Day :: "22">
+							<@Hour :: "13">
+							<@Minute :: "15">
+							<@Second :: "15">
+							<@Millisecond :: "409">
 						<@Ammount :: "164">
 						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
-					<@Payment :: "">
-						<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Payment>
-						<@BusinessID :: "urn:m0:payment:01a284af-7ac8-7acc-a4fc-02878ea3c353">
-						<@PaymentStartedTimestamp :: "">
-							<@$Is :: @DateTime>
-							<@Year :: "2026">
-							<@Month :: "12">
-							<@Day :: "17">
-							<@Hour :: "16">
-							<@Minute :: "47">
-							<@Second :: "2">
-							<@Millisecond :: "473">
-						<@PaymentSuccededTimestamp :: "">
-							<@$Is :: @DateTime>
-							<@Year :: "2026">
-							<@Month :: "12">
-							<@Day :: "17">
-							<@Hour :: "16">
-							<@Minute :: "47">
-							<@Second :: "2">
-							<@Millisecond :: "473">
-						<@Ammount :: "164">
-						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
-					<@Payment :: "">
-						<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Payment>
-						<@BusinessID :: "urn:m0:payment:01a284b3-7ba8-72a0-ab98-f8bdb9ff977c">
-						<@PaymentStartedTimestamp :: "">
-							<@$Is :: @DateTime>
-							<@Year :: "2026">
-							<@Month :: "12">
-							<@Day :: "17">
-							<@Hour :: "16">
-							<@Minute :: "51">
-							<@Second :: "24">
-							<@Millisecond :: "840">
-						<@PaymentSuccededTimestamp :: "">
-							<@$Is :: @DateTime>
-							<@Year :: "2026">
-							<@Month :: "12">
-							<@Day :: "17">
-							<@Hour :: "16">
-							<@Minute :: "51">
-							<@Second :: "24">
-							<@Millisecond :: "840">
-						<@Ammount :: "164">
-						<@PaymentMethod :: @OnlineRetailDB\MyShop\User:\PaymentMethod:<<"2">>>
-					state @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted
-				<@Token :: "">
-					<@$Is :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\Token>
-					<@TokenString :: "token_CWmiqPY6DdYcqscbmZ7VUAeQ_pFzVefef99Z61Cmsx8">
-					<@Expiry :: "">
-						<@$Is :: @DateTime>
-						<@Year :: "2026">
-						<@Month :: "12">
-						<@Day :: "17">
-						<@Hour :: "17">
-						<@Minute :: "41">
-						<@Second :: "27">
-						<@Millisecond :: "918">
+					<@State :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel\OrderState\PaymentCompleted>
 		<@Model :: @Start:\Examples\'OnlineRetail.m0t'\$Store:\OnlineRetail\OnlineRetailModel>
