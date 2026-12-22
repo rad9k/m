@@ -1958,7 +1958,12 @@ namespace m0.ZeroTypes.UX
                     return true;
                 p = p.ParentItem;
             }
-            return false;
+
+            // Nested diagram items can sit on a container canvas even when
+            // ParentItem still points at the visualiser.
+            IUXItem toUxItem = toItem as IUXItem;
+            return toUxItem != null &&
+                DiagramLineRouter.IsNestedInContainer(toUxItem, this);
         }
 
         internal virtual bool SegmentCrossesVisibleInterior(

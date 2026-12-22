@@ -83,7 +83,9 @@ namespace m0.ZeroCode.Helpers
             var scope = new ImportScope(dictionaries);
             IReadOnlySet<IVertex> allowedMetas = restrictToLanguageMetas ? dictionaries.ImportAncestorMetas : null;
             foreach (var step in GraphUtil.WalkInEdgesBreadthFirst(origin, MinusZero.Instance.Root,
-                followEdge: allowedMetas == null ? null : edge => allowedMetas.Contains(edge.Meta) &&
+                followEdge: allowedMetas == null ? null : edge =>
+                    (allowedMetas.Contains(edge.Meta) ||
+                        ReferenceEquals(edge.Meta, MinusZero.Instance.Empty)) &&
                     !FormalTextLanguageDictinaries.IsDefaultImportListVertex(edge.From)))
             {
                 if ((step.Distance == 0 && !includeOrigin) || scope.IsDefaultImportList(step.Vertex))

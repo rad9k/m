@@ -250,6 +250,88 @@ public sealed class InheritedImportScopeTests
     }
 
     [Fact]
+    public void EmptyMetaAncestorsExposePackageImportDuringParseAndGenerate()
+    {
+        using var graph = new ScopeGraph();
+        IVertex library = graph.AddLibrary("Library");
+        IVertex item = GraphUtil.GetQueryOutFirst(library, null, "ScopeItem");
+        graph.Declare(graph.Package, "$ImportDirectMeta", library);
+        IVertex function = graph.Package.AddVertex(graph.Empty, "EmptyFunction");
+        IEdge instruction = function.AddVertexAndReturnEdge(graph.Empty, "If");
+
+        Parse(instruction, "\"If\"\r\n\t<@System\\Meta\\Base\\Link :: @ScopeItem>");
+        Assert.Same(item, FindReference(instruction.To, graph.Link));
+
+        string text = Generate(instruction, CodeRepresentationEnum.VertexAndManyLines);
+        Assert.Contains("@ScopeItem>", text);
+        Assert.DoesNotContain("import ", text);
+        Parse(instruction, text);
+        Assert.Same(item, FindReference(instruction.To, graph.Link));
+    }
+
+    [Fact]
+    public void NestedEmptyMetaVertexSeesAncestorImport()
+    {
+        using var graph = new ScopeGraph();
+        IVertex library = graph.AddLibrary("Library");
+        IVertex item = GraphUtil.GetQueryOutFirst(library, null, "ScopeItem");
+        graph.Declare(graph.Package, "$ImportDirectMeta", library);
+        IEdge instruction = graph.Instruction(graph.Empty);
+        IEdge nested = instruction.To.AddVertexAndReturnEdge(graph.Empty, "Nested");
+
+        IEdge parsedNested = Parse(nested, "\"Nested\"\r\n\t<@System\\Meta\\Base\\Link :: @ScopeItem>") ?? nested;
+        Assert.Same(item, FindReference(parsedNested.To, graph.Link));
+
+        parsedNested.To.DeleteEdge(parsedNested.To.OutEdgesRaw.Single());
+        parsedNested.To.AddEdge(graph.Link, item);
+        string text = Generate(parsedNested, CodeRepresentationEnum.VertexAndManyLines);
+        Assert.Contains("@ScopeItem>", text);
+        Assert.DoesNotContain("import ", text);
+        IEdge reparsedNested = Parse(parsedNested, text) ?? parsedNested;
+        Assert.Same(item, FindReference(reparsedNested.To, graph.Link));
+    }
+
+    [Fact]
+    public void ForeignMetaStillDoesNotExposeImportsWhenEmptyMetaAncestorsAreFollowed()
+    {
+        using var graph = new ScopeGraph();
+        IVertex library = graph.AddLibrary("Library");
+        IVertex item = GraphUtil.GetQueryOutFirst(library, null, "ScopeItem");
+        graph.Declare(graph.Package, "$ImportDirectMeta", library);
+        IEdge instruction = graph.Instruction(graph.Empty);
+        IVertex otherCodebase = graph.Container.AddVertex(graph.Empty, "UnrelatedComponent");
+        graph.Declare(otherCodebase, "$ImportDirectMeta", graph.AddLibrary("UnrelatedLibrary"));
+        IVertex foreignMeta = graph.Container.AddVertex(graph.Empty, "UsesOtherComponent");
+        otherCodebase.AddEdge(foreignMeta, instruction.To);
+
+        Parse(instruction, "\"If\"\r\n\t<@System\\Meta\\Base\\Link :: @ScopeItem>");
+        Assert.Same(item, FindReference(instruction.To, graph.Link));
+        string text = Generate(instruction, CodeRepresentationEnum.VertexAndManyLines);
+        Assert.Contains("@ScopeItem>", text);
+        Assert.DoesNotContain("Unrelated", text);
+    }
+
+    [Fact]
+    public void ContainerEmptyMetaChildDoesNotSeeSiblingPackageImport()
+    {
+        using var graph = new ScopeGraph();
+        IVertex library = graph.AddLibrary("Library");
+        IVertex item = GraphUtil.GetQueryOutFirst(library, null, "ScopeItem");
+        graph.Declare(graph.Package, "$ImportDirectMeta", library);
+        IEdge outside = graph.Container.AddVertexAndReturnEdge(graph.Empty, "Outside");
+
+        IEdge parsedOutside = Parse(outside, "\"If\"\r\n\t<@System\\Meta\\Base\\Link :: @ScopeItem>") ?? outside;
+        Assert.Same(graph.Empty, parsedOutside.To.OutEdgesRaw.Single().To);
+
+        parsedOutside.To.DeleteEdge(parsedOutside.To.OutEdgesRaw.Single());
+        parsedOutside.To.AddEdge(graph.Link, item);
+        string text = Generate(parsedOutside, CodeRepresentationEnum.VertexAndManyLines);
+        Assert.DoesNotContain("@ScopeItem>", text);
+        IEdge reparsedOutside = Parse(parsedOutside, text) ?? parsedOutside;
+        Assert.Same(item, FindReference(reparsedOutside.To, graph.Link));
+    }
+
+    [Fact]
     public void LanguageCacheUsesExactMetasFromDeepPatternsAndDoesNotOpenWildcardPaths()
     {
         using var graph = new ScopeGraph();

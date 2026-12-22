@@ -200,6 +200,40 @@ public sealed class Graph2TextFastImportTests : IDisposable
     }
 
     [Fact]
+    public void EmptyMetaAncestorsRoundTripThePackageImportShortcut()
+    {
+        IVertex library = AddLibrary("Library", out IVertex item);
+        Declare(package, "$ImportDirectMeta", library);
+        IVertex emptyFunction = package.AddVertex(Empty, "EmptyFunction");
+        IEdge source = emptyFunction.AddVertexAndReturnEdge(Empty, "If");
+        source.To.AddEdge(link, item);
+
+        string text = Generate(source);
+        Assert.Contains("@ScopeItem>", text);
+        Assert.DoesNotContain("import ", text);
+
+        IEdge destination = emptyFunction.AddVertexAndReturnEdge(Empty, "Destination");
+        Assert.Same(item, LinkTarget(Parse(destination, text)));
+    }
+
+    [Fact]
+    public void NestedEmptyMetaVertexRoundTripsTheAncestorImportShortcut()
+    {
+        IVertex library = AddLibrary("Library", out IVertex item);
+        Declare(package, "$ImportDirectMeta", library);
+        IEdge instruction = ScopedInstruction(function, Empty);
+        IEdge nested = instruction.To.AddVertexAndReturnEdge(Empty, "Nested");
+        nested.To.AddEdge(link, item);
+
+        string text = Generate(nested);
+        Assert.Contains("@ScopeItem>", text);
+        Assert.DoesNotContain("import ", text);
+
+        IEdge destination = instruction.To.AddVertexAndReturnEdge(Empty, "Destination");
+        Assert.Same(item, LinkTarget(Parse(destination, text)));
+    }
+
+    [Fact]
     public void LocalVertexPreventsAnImportedShortcutFromRebindingTheLink()
     {
         IVertex library = AddLibrary("Library", out IVertex item);

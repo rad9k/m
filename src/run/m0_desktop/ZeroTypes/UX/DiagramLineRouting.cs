@@ -749,6 +749,29 @@ namespace m0.ZeroTypes.UX
                     clearance);
             }
 
+            // A line from a container to an item nested inside it must leave
+            // the container border toward the interior, not step outside.
+            bool sourceEscapesInward =
+                sourceItem is IUXContainer &&
+                IsNestedInContainer(sourceItem, targetItem);
+            bool targetEscapesInward =
+                targetItem is IUXContainer &&
+                IsNestedInContainer(targetItem, sourceItem);
+            Rect nestedContainerBounds = Rect.Empty;
+            if (sourceEscapesInward)
+                nestedContainerBounds = sourceBounds;
+            else if (targetEscapesInward)
+                nestedContainerBounds = targetBounds;
+
+            EndpointCollisionGeometry sourceBlockingGeometry =
+                sourceEscapesInward
+                    ? DisableEndpointCollision(sourceGeometry)
+                    : sourceGeometry;
+            EndpointCollisionGeometry targetBlockingGeometry =
+                targetEscapesInward
+                    ? DisableEndpointCollision(targetGeometry)
+                    : targetGeometry;
+
             List<PortCandidate> sourcePorts = BuildPorts(
                 sourceItem,
                 sourceBounds,
@@ -756,7 +779,8 @@ namespace m0.ZeroTypes.UX
                 requestedStart,
                 clearance,
                 "S",
-                UsesRectangularLinePorts(sourceItem));
+                UsesRectangularLinePorts(sourceItem),
+                sourceEscapesInward);
             List<PortCandidate> targetPorts = BuildPorts(
                 targetItem,
                 targetBounds,
@@ -764,7 +788,8 @@ namespace m0.ZeroTypes.UX
                 requestedEnd,
                 clearance,
                 "T",
-                UsesRectangularLinePorts(targetItem));
+                UsesRectangularLinePorts(targetItem),
+                targetEscapesInward);
 
             if (preserveRequestedStartEndpoint)
             {
@@ -807,14 +832,21 @@ namespace m0.ZeroTypes.UX
                 PortPair portPair =
                     portPairs[portPairIndex];
 
-                if (TerminalDirectionsAreValid(portPair))
+                List<Point> directPoints =
+                    new List<Point>
+                    {
+                        portPair.Source.Anchor,
+                        portPair.Target.Anchor
+                    };
+                bool allowDirectCandidate =
+                    TerminalDirectionsAreValid(portPair) ||
+                    ((sourceEscapesInward || targetEscapesInward) &&
+                        CandidatePointsStayInsideContainer(
+                            directPoints,
+                            nestedContainerBounds));
+
+                if (allowDirectCandidate)
                 {
-                    List<Point> directPoints =
-                        new List<Point>
-                        {
-                            portPair.Source.Anchor,
-                            portPair.Target.Anchor
-                        };
                     AddCandidate(
                         candidates,
                         candidateSignatures,
@@ -824,8 +856,8 @@ namespace m0.ZeroTypes.UX
                     RecordCheapRouteClearance(
                         directPoints,
                         obstacles,
-                        sourceGeometry,
-                        targetGeometry,
+                        sourceBlockingGeometry,
+                        targetBlockingGeometry,
                         ref hasInflatedClearCheapRoute,
                         ref hasRawClearCheapRoute);
                 }
@@ -848,8 +880,8 @@ namespace m0.ZeroTypes.UX
                 RecordCheapRouteClearance(
                     escapePoints,
                     obstacles,
-                    sourceGeometry,
-                    targetGeometry,
+                    sourceBlockingGeometry,
+                    targetBlockingGeometry,
                     ref hasInflatedClearCheapRoute,
                     ref hasRawClearCheapRoute);
 
@@ -875,8 +907,8 @@ namespace m0.ZeroTypes.UX
                 RecordCheapRouteClearance(
                     horizontalThenVerticalPoints,
                     obstacles,
-                    sourceGeometry,
-                    targetGeometry,
+                    sourceBlockingGeometry,
+                    targetBlockingGeometry,
                     ref hasInflatedClearCheapRoute,
                     ref hasRawClearCheapRoute);
 
@@ -902,18 +934,18 @@ namespace m0.ZeroTypes.UX
                 RecordCheapRouteClearance(
                     verticalThenHorizontalPoints,
                     obstacles,
-                    sourceGeometry,
-                    targetGeometry,
+                    sourceBlockingGeometry,
+                    targetBlockingGeometry,
                     ref hasInflatedClearCheapRoute,
                     ref hasRawClearCheapRoute);
             }
 
             bool visibilitySearchIsBlocked =
                 PointIsInsideEndpointInterior(
-                    targetGeometry,
+                    targetBlockingGeometry,
                     sourceCenter) ||
                 PointIsInsideEndpointInterior(
-                    sourceGeometry,
+                    sourceBlockingGeometry,
                     targetCenter);
 
             // A* only when cheap L/direct still hits a raw item interior.
@@ -936,15 +968,15 @@ namespace m0.ZeroTypes.UX
                     if (VisibilitySearchEscapesAreBlocked(
                             portPair.Source.Escape,
                             portPair.Target.Escape,
-                            sourceGeometry,
-                            targetGeometry) ||
+                            sourceBlockingGeometry,
+                            targetBlockingGeometry) ||
                         IsSegmentClear(
                             portPair.Source.Escape,
                             portPair.Target.Escape,
                             obstacles,
                             true,
-                            sourceGeometry,
-                            targetGeometry))
+                            sourceBlockingGeometry,
+                            targetBlockingGeometry))
                     {
                         continue;
                     }
@@ -955,8 +987,8 @@ namespace m0.ZeroTypes.UX
                             portPair.Target.Escape,
                             obstacles,
                             true,
-                            sourceGeometry,
-                            targetGeometry);
+                            sourceBlockingGeometry,
+                            targetBlockingGeometry);
 
                     if (visibilityPath == null)
                     {
@@ -966,8 +998,8 @@ namespace m0.ZeroTypes.UX
                                 portPair.Target.Escape,
                                 obstacles,
                                 false,
-                                sourceGeometry,
-                                targetGeometry);
+                                sourceBlockingGeometry,
+                                targetBlockingGeometry);
                     }
 
                     if (visibilityPath != null)
@@ -985,7 +1017,50 @@ namespace m0.ZeroTypes.UX
                 }
             }
 
-            return SelectAndCreateRoute(
+            if (!nestedContainerBounds.IsEmpty)
+            {
+                // Always drop routes that step outside the ancestor container.
+                // A nested item flush with the border can make every candidate
+                // leave, and keeping those leftovers restored the outward detour.
+                List<RouteCandidate> insideCandidates =
+                    candidates
+                        .Where(candidate =>
+                            CandidatePointsStayInsideContainer(
+                                candidate.Points,
+                                nestedContainerBounds))
+                        .ToList();
+
+                if (insideCandidates.Count > 0)
+                {
+                    candidates = insideCandidates;
+                }
+                else if (sourcePorts.Count > 0 &&
+                    targetPorts.Count > 0)
+                {
+                    PortCandidate fallbackSourcePort =
+                        SelectPortInsideContainer(
+                            sourcePorts,
+                            nestedContainerBounds);
+                    PortCandidate fallbackTargetPort =
+                        SelectPortInsideContainer(
+                            targetPorts,
+                            nestedContainerBounds);
+                    candidates.Clear();
+                    candidateSignatures.Clear();
+                    AddCandidate(
+                        candidates,
+                        candidateSignatures,
+                        new List<Point>
+                        {
+                            fallbackSourcePort.Anchor,
+                            fallbackTargetPort.Anchor
+                        },
+                            fallbackSourcePort,
+                            fallbackTargetPort);
+                }
+            }
+
+            DiagramLineRoute selectedRoute = SelectAndCreateRoute(
                 candidates,
                 obstacles,
                 requestedStart,
@@ -998,8 +1073,10 @@ namespace m0.ZeroTypes.UX
                 endMarkerExtent,
                 sourceItem,
                 targetItem,
-                sourceGeometry,
-                targetGeometry);
+                sourceBlockingGeometry,
+                targetBlockingGeometry);
+
+            return selectedRoute;
         }
 
         static DiagramLineRoute CreateSelfRoute(
@@ -1858,7 +1935,8 @@ namespace m0.ZeroTypes.UX
             Point requestedAnchor,
             double clearance,
             string idPrefix,
-            bool includeCardinalPorts)
+            bool includeCardinalPorts,
+            bool escapeInward = false)
         {
             List<PortCandidate> ports =
                 new List<PortCandidate>();
@@ -1879,14 +1957,24 @@ namespace m0.ZeroTypes.UX
                         center,
                         desiredDirection,
                         includeCardinalPorts);
+                Point requestedEscape =
+                    requestedAnchor +
+                    requestedNormal *
+                        clearance *
+                        (escapeInward ? -1 : 1);
+                if (escapeInward)
+                {
+                    requestedEscape = ClampPointInsideBounds(
+                        requestedEscape,
+                        itemBounds);
+                }
+
                 AddPortIfUnique(
                     ports,
                     new PortCandidate
                     {
                         Anchor = requestedAnchor,
-                        Escape =
-                            requestedAnchor +
-                            requestedNormal * clearance,
+                        Escape = requestedEscape,
                         Id = idPrefix + "D",
                         Penalty = 0
                     });
@@ -1904,7 +1992,8 @@ namespace m0.ZeroTypes.UX
                 new Vector(-1, 0),
                 clearance,
                 idPrefix + "L",
-                requestedAnchor);
+                requestedAnchor,
+                escapeInward);
             AddCardinalPort(
                 ports,
                 item,
@@ -1914,7 +2003,8 @@ namespace m0.ZeroTypes.UX
                 new Vector(1, 0),
                 clearance,
                 idPrefix + "R",
-                requestedAnchor);
+                requestedAnchor,
+                escapeInward);
             AddCardinalPort(
                 ports,
                 item,
@@ -1924,7 +2014,8 @@ namespace m0.ZeroTypes.UX
                 new Vector(0, -1),
                 clearance,
                 idPrefix + "T",
-                requestedAnchor);
+                requestedAnchor,
+                escapeInward);
             AddCardinalPort(
                 ports,
                 item,
@@ -1934,7 +2025,8 @@ namespace m0.ZeroTypes.UX
                 new Vector(0, 1),
                 clearance,
                 idPrefix + "B",
-                requestedAnchor);
+                requestedAnchor,
+                escapeInward);
 
             return ports;
         }
@@ -2021,7 +2113,8 @@ namespace m0.ZeroTypes.UX
             Vector outwardNormal,
             double clearance,
             string id,
-            Point requestedAnchor)
+            Point requestedAnchor,
+            bool escapeInward = false)
         {
             double distanceToOutside =
                 Math.Abs(outwardNormal.X) > 0
@@ -2047,7 +2140,17 @@ namespace m0.ZeroTypes.UX
                         itemBounds.Height / 2);
             }
 
-            escape = anchor + outwardNormal * clearance;
+            escape =
+                anchor +
+                outwardNormal *
+                    clearance *
+                    (escapeInward ? -1 : 1);
+            if (escapeInward)
+            {
+                escape = ClampPointInsideBounds(
+                    escape,
+                    itemBounds);
+            }
 
             double directionPenalty =
                 1 - (
@@ -3218,6 +3321,269 @@ namespace m0.ZeroTypes.UX
         {
             return !double.IsNaN(value) &&
                 !double.IsInfinity(value);
+        }
+
+        internal static bool TryGetAncestorContainerForNestedLine(
+            IUXItem firstItem,
+            IUXItem secondItem,
+            out IUXItem ancestorContainer,
+            out IUXItem nestedItem)
+        {
+            ancestorContainer = null;
+            nestedItem = null;
+
+            if (firstItem == null || secondItem == null)
+                return false;
+
+            if (firstItem is IUXContainer &&
+                IsNestedInContainer(firstItem, secondItem))
+            {
+                ancestorContainer = firstItem;
+                nestedItem = secondItem;
+                return true;
+            }
+
+            if (secondItem is IUXContainer &&
+                IsNestedInContainer(secondItem, firstItem))
+            {
+                ancestorContainer = secondItem;
+                nestedItem = firstItem;
+                return true;
+            }
+
+            return false;
+        }
+
+        internal static bool IsNestedInContainer(
+            IUXItem containerItem,
+            IUXItem item)
+        {
+            if (containerItem == null ||
+                item == null ||
+                object.ReferenceEquals(containerItem, item))
+            {
+                return false;
+            }
+
+            if (IsAncestorItem(containerItem, item))
+                return true;
+
+            if (IsVisualDescendantOf(item, containerItem))
+                return true;
+
+            IUXContainer container = containerItem as IUXContainer;
+            if (container != null &&
+                ContainerCanvasContainsItem(container, item))
+            {
+                return true;
+            }
+
+            // Nested diagram items can sit visually inside a container even
+            // when ParentItem still points at the visualiser and the item is
+            // hosted on the outer canvas rather than the container canvas.
+            return ItemVisuallyInsideContainer(containerItem, item);
+        }
+
+        static bool ItemVisuallyInsideContainer(
+            IUXItem containerItem,
+            IUXItem item)
+        {
+            IUXVisualiser owningVisualiser =
+                containerItem.OwningVisualiser ??
+                item.OwningVisualiser;
+            if (owningVisualiser == null ||
+                owningVisualiser.Canvas == null)
+            {
+                return false;
+            }
+
+            Rect containerBounds;
+            Rect itemBounds;
+            if (!TryGetVisibleBounds(
+                    containerItem,
+                    owningVisualiser.Canvas,
+                    out containerBounds) ||
+                !TryGetVisibleBounds(
+                    item,
+                    owningVisualiser.Canvas,
+                    out itemBounds))
+            {
+                return false;
+            }
+
+            Point itemCenter = new Point(
+                itemBounds.Left + itemBounds.Width / 2,
+                itemBounds.Top + itemBounds.Height / 2);
+            if (!ContainerBoundsContainPoint(
+                    containerBounds,
+                    itemCenter))
+            {
+                return false;
+            }
+
+            Rect overlap = Rect.Intersect(
+                containerBounds,
+                itemBounds);
+            if (overlap.IsEmpty)
+                return false;
+
+            double itemArea = Math.Max(
+                1,
+                itemBounds.Width * itemBounds.Height);
+            return (overlap.Width * overlap.Height) / itemArea >= 0.6;
+        }
+
+        static bool IsVisualDescendantOf(
+            IUXItem item,
+            IUXItem ancestorItem)
+        {
+            DependencyObject current = item as DependencyObject;
+            DependencyObject ancestorObject =
+                ancestorItem as DependencyObject;
+            if (current == null || ancestorObject == null)
+                return false;
+
+            current = VisualTreeHelper.GetParent(current);
+            int depth = 0;
+            while (current != null && depth < 64)
+            {
+                if (object.ReferenceEquals(current, ancestorObject))
+                    return true;
+
+                current = VisualTreeHelper.GetParent(current);
+                depth++;
+            }
+
+            return false;
+        }
+
+        static bool ContainerCanvasContainsItem(
+            IUXContainer container,
+            IUXItem item)
+        {
+            Canvas canvas = container.Canvas;
+            FrameworkElement itemElement = item as FrameworkElement;
+            if (canvas == null || itemElement == null)
+                return false;
+
+            if (canvas.Children.Contains(itemElement))
+                return true;
+
+            foreach (object child in canvas.Children)
+            {
+                IUXItem childItem = child as IUXItem;
+                if (childItem != null &&
+                    IsNestedInContainer(childItem, item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal static bool IsAncestorItem(
+            IUXItem ancestorItem,
+            IUXItem item)
+        {
+            if (ancestorItem == null || item == null)
+                return false;
+
+            IItem current = item.ParentItem;
+            while (current != null)
+            {
+                if (object.ReferenceEquals(current, ancestorItem))
+                    return true;
+
+                current = current.ParentItem;
+            }
+
+            return false;
+        }
+
+        internal static bool ContainerBoundsContainPoint(
+            Rect containerBounds,
+            Point point)
+        {
+            const double outsideTolerance = 0.75;
+            return point.X >= containerBounds.Left - outsideTolerance &&
+                point.X <= containerBounds.Right + outsideTolerance &&
+                point.Y >= containerBounds.Top - outsideTolerance &&
+                point.Y <= containerBounds.Bottom + outsideTolerance;
+        }
+
+        static EndpointCollisionGeometry DisableEndpointCollision(
+            EndpointCollisionGeometry geometry)
+        {
+            geometry.HasBounds = false;
+            return geometry;
+        }
+
+        static bool CandidatePointsStayInsideContainer(
+            IList<Point> points,
+            Rect containerBounds)
+        {
+            if (points == null ||
+                containerBounds.IsEmpty)
+            {
+                return false;
+            }
+
+            foreach (Point point in points)
+            {
+                if (!ContainerBoundsContainPoint(
+                        containerBounds,
+                        point))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        static PortCandidate SelectPortInsideContainer(
+            IList<PortCandidate> ports,
+            Rect containerBounds)
+        {
+            foreach (PortCandidate port in ports)
+            {
+                if (ContainerBoundsContainPoint(
+                        containerBounds,
+                        port.Anchor))
+                {
+                    return port;
+                }
+            }
+
+            return ports[0];
+        }
+
+        static Point ClampPointInsideBounds(
+            Point point,
+            Rect bounds)
+        {
+            const double inset = 1;
+            double minimumX = bounds.Left + inset;
+            double maximumX = bounds.Right - inset;
+            double minimumY = bounds.Top + inset;
+            double maximumY = bounds.Bottom - inset;
+
+            if (minimumX > maximumX)
+            {
+                minimumX = bounds.Left;
+                maximumX = bounds.Right;
+            }
+
+            if (minimumY > maximumY)
+            {
+                minimumY = bounds.Top;
+                maximumY = bounds.Bottom;
+            }
+
+            return new Point(
+                Math.Max(minimumX, Math.Min(maximumX, point.X)),
+                Math.Max(minimumY, Math.Min(maximumY, point.Y)));
         }
     }
 }

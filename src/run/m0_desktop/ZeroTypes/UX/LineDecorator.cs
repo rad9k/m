@@ -9,7 +9,6 @@ using m0.ZeroCode.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -712,6 +711,7 @@ namespace m0.ZeroTypes.UX
 
             Canvas.SetLeft(Label, bestLeftTop.X);
             Canvas.SetTop(Label, bestLeftTop.Y);
+            KeepNestedContainerLabelInside(Label);
         }
 
         protected virtual void UpdateCardinalityLabelPosition()
@@ -844,6 +844,82 @@ namespace m0.ZeroTypes.UX
             Canvas.SetTop(
                 CardinalityLabel,
                 bestLeftTop.Y);
+            KeepNestedContainerLabelInside(CardinalityLabel);
+        }
+
+        void KeepNestedContainerLabelInside(
+            FrameworkElement label)
+        {
+            if (label == null ||
+                label.Visibility != Visibility.Visible)
+            {
+                return;
+            }
+
+            IUXItem ancestorContainer;
+            IUXItem nestedItem;
+            if (!DiagramLineRouter.TryGetAncestorContainerForNestedLine(
+                    FromDiagramItem,
+                    ToItem,
+                    out ancestorContainer,
+                    out nestedItem))
+            {
+                return;
+            }
+
+            Rect containerBounds;
+            if (OwningVisualiser == null ||
+                OwningVisualiser.Canvas == null ||
+                !DiagramLineRouter.TryGetVisibleBounds(
+                    ancestorContainer,
+                    OwningVisualiser.Canvas,
+                    out containerBounds))
+            {
+                return;
+            }
+
+            label.Measure(
+                new System.Windows.Size(
+                    double.PositiveInfinity,
+                    double.PositiveInfinity));
+
+            double labelWidth = Math.Max(
+                1,
+                label.DesiredSize.Width);
+            double labelHeight = Math.Max(
+                1,
+                label.DesiredSize.Height);
+            double labelLeft = Canvas.GetLeft(label);
+            double labelTop = Canvas.GetTop(label);
+            if (double.IsNaN(labelLeft))
+                labelLeft = 0;
+            if (double.IsNaN(labelTop))
+                labelTop = 0;
+
+            const double nestedLabelInset = 4;
+            double minimumLeft =
+                containerBounds.Left + nestedLabelInset;
+            double minimumTop =
+                containerBounds.Top + nestedLabelInset;
+            double maximumLeft =
+                containerBounds.Right - nestedLabelInset - labelWidth;
+            double maximumTop =
+                containerBounds.Bottom - nestedLabelInset - labelHeight;
+            if (maximumLeft < minimumLeft)
+                maximumLeft = minimumLeft;
+            if (maximumTop < minimumTop)
+                maximumTop = minimumTop;
+
+            Canvas.SetLeft(
+                label,
+                Math.Max(
+                    minimumLeft,
+                    Math.Min(maximumLeft, labelLeft)));
+            Canvas.SetTop(
+                label,
+                Math.Max(
+                    minimumTop,
+                    Math.Min(maximumTop, labelTop)));
         }
 
         double GetCanvasVisibilityPenalty(
