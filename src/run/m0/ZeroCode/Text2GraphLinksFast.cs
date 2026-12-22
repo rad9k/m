@@ -486,6 +486,7 @@ namespace m0.ZeroCode
                 return 0;
             ResolvePendingImportsAfterParse();
             peerLookups = new(StringComparer.Ordinal);
+            defaultLookups = new(StringComparer.Ordinal);
             foreach (DeferredVertexLinkResolution pending
                 in pendingResolutions)
             {
@@ -519,6 +520,8 @@ namespace m0.ZeroCode
 
                 IEdge resolvedEdge;
 
+                // Append then delete, same as ResolvePlaceholder: the deferred pass
+                // must not change sibling visitation order relative to the original.
                 if (pending.IsMeta)
                 {
                     resolvedEdge =
@@ -584,6 +587,7 @@ namespace m0.ZeroCode
             }
 
             peerLookups = null;
+            defaultLookups = null;
             return resolvedCount;
         }
 
@@ -1251,18 +1255,38 @@ namespace m0.ZeroCode
         {
             ImportScope.Resolution resolution;
             IVertex importedVertex;
-            if (defaultLookups != null && !importScope.HasScopedImports && !IsStoreQualifiedLink(link))
+            // Scoped imports are stable for one ResolveGraphLinks / deferred pass.
+            // Cache them too: OnlineRetail spends most of its time re-resolving the
+            // same @System\... and @OnlineRetail\... links after each placeholder.
+            if (defaultLookups != null && !IsStoreQualifiedLink(link))
             {
                 if (!defaultLookups.TryGetValue(link, out var lookup))
                 {
+                    long started = Metrics?.Begin() ?? 0;
                     resolution = importScope.Resolve(link, out importedVertex);
                     defaultLookups.Add(link, (resolution, importedVertex));
+                    if (Metrics != null)
+                    {
+                        Metrics.Imports++;
+                        Metrics.Mark(ref started, ref Metrics.ImportTicks);
+                    }
                 }
                 else
+                {
                     (resolution, importedVertex) = lookup;
+                    if (Metrics != null) Metrics.ImportCacheHits++;
+                }
             }
             else
+            {
+                long started = Metrics?.Begin() ?? 0;
                 resolution = importScope.Resolve(link, out importedVertex);
+                if (Metrics != null)
+                {
+                    Metrics.Imports++;
+                    Metrics.Mark(ref started, ref Metrics.ImportTicks);
+                }
+            }
             if (resolution == ImportScope.Resolution.Found)
                 return importedVertex;
             if (resolution == ImportScope.Resolution.Ambiguous)
@@ -1356,6 +1380,7 @@ namespace m0.ZeroCode
         {
             if (edge.Meta is ToVertexMock || edge.To is ToVertexMock)
             {
+                long started = Metrics?.Begin() ?? 0;
                 IVertex metaVertex = edge.Meta;
 
                 IVertex toVertex = edge.To;
@@ -1378,6 +1403,15 @@ namespace m0.ZeroCode
                         : declaredTarget;
                 }
 
+                if (Metrics != null)
+                {
+                    Metrics.Lookups++;
+                    Metrics.Mark(ref started, ref Metrics.LookupTicks);
+                }
+
+                // Append the replacement, then delete the placeholder. The graph
+                // walk reuses the same index so siblings stay ahead of the new
+                // edge; RestoreOutgoingEdgesToTextualOrder puts it back cheaply.
                 IEdge newEdge = edge.From.AddEdge(metaVertex, toVertex);
 
                 bool toIsRetryableStoreLink =

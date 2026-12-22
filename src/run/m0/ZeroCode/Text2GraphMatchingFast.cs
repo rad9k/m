@@ -7,7 +7,10 @@ namespace m0.ZeroCode
 {
     internal sealed partial class Text2GraphSessionFast
     {
-        List<Candidate> TryIfIsKeywordLine(ParsingStack s)
+        List<Candidate> TryIfIsKeywordLine(ParsingStack s) =>
+            Metrics == null ? RecognizeLine(s) : RecognizeMeasuredLine(s);
+
+        private List<Candidate> RecognizeLine(ParsingStack s)
         {
             List<Candidate> examinedKeywords;
 
@@ -17,6 +20,8 @@ namespace m0.ZeroCode
             if (!s.currentLineNoTabs.StartsWith(dict.CodeGraphVertexPrefix, StringComparison.Ordinal)
                 || !s.currentLineNoTabs.EndsWith(dict.CodeGraphVertexSuffix, StringComparison.Ordinal))
             {
+                if (Compiled != null) return Compiled.Recognize(s);
+
                 string link;
 
                 int tryPos = 0;
@@ -133,6 +138,7 @@ namespace m0.ZeroCode
                 isSpaceNext, s.lineNo, s.endLine, s.memory_tabCount);
             if (memo.TryGetValue(memoKey, out var cachedMatch))
             {
+                if (Metrics != null) Metrics.MemoHits++;
                 examinedKeywords = cachedMatch.examinedKeywords;
                 link = cachedMatch.link;
                 newPos = cachedMatch.newPos;
@@ -328,7 +334,9 @@ namespace m0.ZeroCode
                 memo.TryAdd(memoKey, new MatchResult(examinedKeywords, link, newPos));
                 return;
             }
-            foreach (var pattern in dict.Candidates(keywordsFilter, lookForLocalRootOnly, text[sPos]))
+            var patterns = dict.Candidates(keywordsFilter, lookForLocalRootOnly, text[sPos]);
+            if (Metrics != null) Metrics.Attempts += patterns.Length;
+            foreach (var pattern in patterns)
                 examinedKeywords.Add(new Candidate(pattern, this));
 
             var spare = new List<Candidate>(examinedKeywords.Count);
@@ -375,6 +383,7 @@ namespace m0.ZeroCode
                 foreach (Candidate candidate in examinedKeywords)
                     if (candidate.state == MatchState.Parameter)
                     {
+                        if (Metrics != null) Metrics.ParameterCalls++;
                         int beforeParameter = sPos;
 
                         while (text[sPos] == ' ') // spaces handling

@@ -50,6 +50,38 @@ namespace m0.ZeroCode
                 }
         }
 
+        bool TryReorderOutgoingEdgesInPlace(IVertex parent, List<IEdge> desiredOrder)
+        {
+            if (parent.OutEdgesRaw is not ExtandableList<IEdge> extensibleOutEdges)
+                return false;
+
+            for (int targetIndex = 0; targetIndex < desiredOrder.Count; targetIndex++)
+            {
+                if (object.ReferenceEquals(
+                        extensibleOutEdges[targetIndex],
+                        desiredOrder[targetIndex]))
+                    continue;
+
+                int sourceIndex = -1;
+                for (int i = targetIndex + 1; i < extensibleOutEdges.Count; i++)
+                    if (object.ReferenceEquals(
+                            extensibleOutEdges[i],
+                            desiredOrder[targetIndex]))
+                    {
+                        sourceIndex = i;
+                        break;
+                    }
+
+                if (sourceIndex < 0)
+                    return false;
+
+                extensibleOutEdges.MoveItemWithoutCallbacks(sourceIndex, targetIndex);
+                if (Metrics != null) Metrics.ReorderedEdges++;
+            }
+
+            return true;
+        }
+
         bool TryTakeEdgeByReference(List<IEdge> edges, IEdge edge, out IEdge matched)
         {
             for (int i = 0; i < edges.Count; i++)
@@ -81,83 +113,96 @@ namespace m0.ZeroCode
             if (textualChildrenOrderByParent == null || textualChildrenOrderByParent.Count == 0)
                 return;
 
+            if (onlyParent != null)
+            {
+                List<IEdge> remembered;
+                if (textualChildrenOrderByParent.TryGetValue(onlyParent, out remembered) &&
+                    remembered != null)
+                    RestoreOutgoingEdgesToTextualOrderForParent(onlyParent, remembered);
+                return;
+            }
+
+            // Snapshot keys: a recreate may replace the remembered list for a parent.
             List<KeyValuePair<IVertex, List<IEdge>>> parentsInTextualOrder =
                 textualChildrenOrderByParent.ToList();
 
             foreach (KeyValuePair<IVertex, List<IEdge>> pair in parentsInTextualOrder)
+                if (pair.Value != null)
+                    RestoreOutgoingEdgesToTextualOrderForParent(pair.Key, pair.Value);
+        }
+
+        void RestoreOutgoingEdgesToTextualOrderForParent(IVertex parent, List<IEdge> rememberedEdges)
+        {
+            if (HasSameEdgeReferencesInTheSameOrder(parent.OutEdgesRaw, rememberedEdges))
+                return;
+
+            List<IEdge> currentEdges = parent.OutEdgesRaw.ToList();
+
+            if (currentEdges.Count < 2)
+                return;
+
+            List<IEdge> remainingEdges = currentEdges.ToList();
+            List<IEdge> reorderedEdges = new List<IEdge>(rememberedEdges.Count);
+
+            foreach (IEdge edge in rememberedEdges)
             {
-                IVertex parent = pair.Key;
+                IEdge matchedEdge;
 
-                if (onlyParent != null && !object.ReferenceEquals(parent, onlyParent))
-                    continue;
-
-                if (pair.Value == null)
-                    continue;
-
-                if (HasSameEdgeReferencesInTheSameOrder(parent.OutEdgesRaw, pair.Value))
-                    continue;
-                List<IEdge> currentEdges = parent.OutEdgesRaw.ToList();
-
-                if (currentEdges.Count < 2)
-                    continue;
-
-                List<IEdge> remainingEdges = currentEdges.ToList();
-                List<IEdge> reorderedEdges = new List<IEdge>();
-
-                foreach (IEdge edge in pair.Value)
-                {
-                    IEdge matchedEdge;
-
-                    if (TryTakeEdgeByReference(remainingEdges, edge, out matchedEdge))
-                        reorderedEdges.Add(matchedEdge);
-                }
-
-                reorderedEdges.AddRange(remainingEdges);
-
-                if (HasSameEdgeReferencesInTheSameOrder(currentEdges, reorderedEdges))
-                    continue;
-
-                if (reorderedEdges.Count != currentEdges.Count)
-                    continue;
-
-                int firstMismatchIndex = 0;
-                while (firstMismatchIndex < currentEdges.Count &&
-                    object.ReferenceEquals(
-                        currentEdges[firstMismatchIndex],
-                        reorderedEdges[firstMismatchIndex]))
-                    firstMismatchIndex++;
-
-                List<IEdge> preservedPrefix = currentEdges.GetRange(
-                    0,
-                    firstMismatchIndex);
-                List<IEdge> suffixToRecreate = reorderedEdges.GetRange(
-                    firstMismatchIndex,
-                    reorderedEdges.Count - firstMismatchIndex);
-                List<IEdge> suffixToDelete = currentEdges.GetRange(
-                    firstMismatchIndex,
-                    currentEdges.Count - firstMismatchIndex);
-                List<IEdge> recreatedSuffix = new List<IEdge>();
-                Dictionary<IEdge, IEdge> recreatedEdgeByOriginal =
-                    new Dictionary<IEdge, IEdge>();
-
-                foreach (IEdge edge in suffixToRecreate)
-                {
-                    IEdge recreatedEdge = parent.AddEdge(edge.Meta, edge.To);
-                    recreatedSuffix.Add(recreatedEdge);
-                    recreatedEdgeByOriginal.Add(edge, recreatedEdge);
-                }
-
-                foreach (IEdge edge in suffixToDelete)
-                    parent.DeleteEdge(edge);
-
-                UpdateDeferredVertexLinkEdges(
-                    parent,
-                    recreatedEdgeByOriginal);
-
-                List<IEdge> restoredEdges = preservedPrefix;
-                restoredEdges.AddRange(recreatedSuffix);
-                textualChildrenOrderByParent[parent] = restoredEdges;
+                if (TryTakeEdgeByReference(remainingEdges, edge, out matchedEdge))
+                    reorderedEdges.Add(matchedEdge);
             }
+
+            reorderedEdges.AddRange(remainingEdges);
+
+            if (HasSameEdgeReferencesInTheSameOrder(currentEdges, reorderedEdges))
+                return;
+
+            if (reorderedEdges.Count != currentEdges.Count)
+                return;
+
+            // Same edge objects, wrong order: permute in place instead of delete/add.
+            if (remainingEdges.Count == 0 &&
+                TryReorderOutgoingEdgesInPlace(parent, reorderedEdges))
+                return;
+
+            int firstMismatchIndex = 0;
+            while (firstMismatchIndex < currentEdges.Count &&
+                object.ReferenceEquals(
+                    currentEdges[firstMismatchIndex],
+                    reorderedEdges[firstMismatchIndex]))
+                firstMismatchIndex++;
+
+            List<IEdge> preservedPrefix = currentEdges.GetRange(
+                0,
+                firstMismatchIndex);
+            List<IEdge> suffixToRecreate = reorderedEdges.GetRange(
+                firstMismatchIndex,
+                reorderedEdges.Count - firstMismatchIndex);
+            List<IEdge> suffixToDelete = currentEdges.GetRange(
+                firstMismatchIndex,
+                currentEdges.Count - firstMismatchIndex);
+            List<IEdge> recreatedSuffix = new List<IEdge>(suffixToRecreate.Count);
+            Dictionary<IEdge, IEdge> recreatedEdgeByOriginal =
+                new Dictionary<IEdge, IEdge>(suffixToRecreate.Count);
+
+            if (Metrics != null) Metrics.ReorderedEdges += suffixToRecreate.Count;
+            foreach (IEdge edge in suffixToRecreate)
+            {
+                IEdge recreatedEdge = parent.AddEdge(edge.Meta, edge.To);
+                recreatedSuffix.Add(recreatedEdge);
+                recreatedEdgeByOriginal.Add(edge, recreatedEdge);
+            }
+
+            foreach (IEdge edge in suffixToDelete)
+                parent.DeleteEdge(edge);
+
+            UpdateDeferredVertexLinkEdges(
+                parent,
+                recreatedEdgeByOriginal);
+
+            List<IEdge> restoredEdges = preservedPrefix;
+            restoredEdges.AddRange(recreatedSuffix);
+            textualChildrenOrderByParent[parent] = restoredEdges;
         }
 
         HashSet<IVertex> SubGraphPreProcessing;
@@ -587,14 +632,34 @@ namespace m0.ZeroCode
             IVertex meta,
             IVertex to)
         {
+            ReplaceOutgoingEdgePreservingIndex(edge, meta, to, out OutgoingEdgeRetargetResult result);
+            return result;
+        }
+
+        static IEdge ReplaceOutgoingEdgePreservingIndex(
+            IEdge edge,
+            IVertex meta,
+            IVertex to)
+        {
+            return ReplaceOutgoingEdgePreservingIndex(edge, meta, to, out _);
+        }
+
+        static IEdge ReplaceOutgoingEdgePreservingIndex(
+            IEdge edge,
+            IVertex meta,
+            IVertex to,
+            out OutgoingEdgeRetargetResult result)
+        {
+            result = OutgoingEdgeRetargetResult.Skipped;
+
             if (edge == null || edge.From == null)
-                return OutgoingEdgeRetargetResult.Skipped;
+                return null;
 
             IVertex from = edge.From;
             IList<IEdge> outEdges = from.OutEdgesRaw;
 
             if (outEdges == null)
-                return OutgoingEdgeRetargetResult.Skipped;
+                return null;
 
             int index = OutgoingEdgeIndex(from, edge);
             int countBeforeDelete = outEdges.Count;
@@ -602,10 +667,12 @@ namespace m0.ZeroCode
             from.DeleteEdge(edge);
 
             if (outEdges.Count == countBeforeDelete)
-                return OutgoingEdgeRetargetResult.DeleteDidNotRemoveEdge;
+            {
+                result = OutgoingEdgeRetargetResult.DeleteDidNotRemoveEdge;
+                return null;
+            }
 
-            from.AddEdge(meta, to);
-
+            IEdge replaced = from.AddEdge(meta, to);
             int lastIndex = outEdges.Count - 1;
 
             if (index >= 0 &&
@@ -613,7 +680,8 @@ namespace m0.ZeroCode
                 outEdges is ExtandableList<IEdge> extensibleOutEdges)
                 extensibleOutEdges.MoveItemWithoutCallbacks(lastIndex, index);
 
-            return OutgoingEdgeRetargetResult.Retargeted;
+            result = OutgoingEdgeRetargetResult.Retargeted;
+            return replaced;
         }
 
         void MoveInEdgesComingFromOutsideOfSubGraphToParseVertex_forOneVertex(IVertex existing, IVertex parsedVertex)

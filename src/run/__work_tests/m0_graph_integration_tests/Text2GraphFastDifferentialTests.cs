@@ -224,6 +224,25 @@ public sealed class Text2GraphFastDifferentialTests
         new GraphComparison().Vertex(pair.Actual.To, roundTrip.Actual.To, "continued");
     }
 
+    [Fact]
+    public void RepeatedImportTargetsKeepAttributeSiblingOrderAndResolvedTypes()
+    {
+        var text = new System.Text.StringBuilder("\"OrderRoot\"");
+        for (int i = 0; i < 32; i++)
+            text.Append($"\n\tattribute \"F{i}\" @Integer");
+
+        using var pair = new ParsePair();
+        pair.Parse(text.ToString());
+
+        var children = pair.Actual.To.OutEdgesRaw;
+        Assert.Equal(32, children.Count);
+        for (int i = 0; i < children.Count; i++)
+        {
+            Assert.Equal($"F{i}", children[i].To.Value?.ToString());
+            Assert.DoesNotContain(children[i].To.OutEdgesRaw, e => e.To is ToVertexMock);
+        }
+    }
+
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]

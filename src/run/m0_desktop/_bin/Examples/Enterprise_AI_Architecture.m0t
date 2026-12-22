@@ -42,7 +42,7 @@ System\FormalTextLanguage\ZeroCode_VertexAndManyLines
 					<@Opacity :: "255">
 				<@BaseEdge :: "">
 					<@$Is :: @Edge>
-					<@From :: @$Empty>
+					<@From :: @'Enterprise AI Architecture'>
 					<@Meta :: @Structure\Database>
 					<@To :: @'Enterprise AI Architecture'\'AI lakehouse'>
 				<@Size :: "">

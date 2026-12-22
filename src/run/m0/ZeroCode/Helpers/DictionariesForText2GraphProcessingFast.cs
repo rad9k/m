@@ -29,6 +29,22 @@ namespace m0.ZeroCode.Helpers
                 return languages.GetValue(language, static key => new DictionariesForText2GraphProcessingFast(key));
         }
 
+        // Drop the shared index so the next Get rebuilds keyword tables and default
+        // imports from the live language vertex. Compiled.Invalidate uses this.
+        internal static void Evict(IVertex language)
+        {
+            lock (languages)
+                languages.Remove(language);
+        }
+
+        internal static DictionariesForText2GraphProcessingFast BuildForCompilation(IVertex language)
+        {
+            lock (languages)
+                return new DictionariesForText2GraphProcessingFast(language);
+        }
+
+        internal IEnumerable<(string Group, bool Local)> IndexedGroups => groups.Keys;
+
         private sealed class PrefixIndex
         {
             private readonly Dictionary<char, Pattern[]> starts = new();

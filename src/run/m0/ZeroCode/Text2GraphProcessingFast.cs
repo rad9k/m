@@ -149,6 +149,7 @@ namespace m0.ZeroCode
 
             parseRoot = baseVertex.AddVertex(parseRootMeta, "");
 
+            long phase = Metrics?.Begin() ?? 0;
             if (string.IsNullOrWhiteSpace(sourceText) &&
                 dict.emptyKeywordByGroups.TryGetValue("", out var emptyKeywords) && emptyKeywords.Count > 0)
             {
@@ -163,6 +164,7 @@ namespace m0.ZeroCode
             }
             else
                 ProcessTextPart(parseRoot, 0, lineInfoList.Count - 1);
+            if (Metrics != null) Metrics.Mark(ref phase, ref Metrics.BuildTicks);
             if (parseRoot.OutEdgesRaw.Count == 0 && !errorList.Any())
                 AddError(0, "SYNTAX ERROR");
 
@@ -171,8 +173,11 @@ namespace m0.ZeroCode
                 ResolvePendingImportsAfterParse();
 
                 ResolveGraphLinks();
+                if (Metrics != null) Metrics.Mark(ref phase, ref Metrics.LinksTicks);
                 ResolveDeferredVertexLinks();
+                if (Metrics != null) Metrics.Mark(ref phase, ref Metrics.DeferredTicks);
                 RestoreOutgoingEdgesToTextualOrder();
+                if (Metrics != null) Metrics.Mark(ref phase, ref Metrics.OrderTicks);
 
                 MoveInEdgesComingFromOutsideOfSubGraphToParseRoot();
 
@@ -181,6 +186,7 @@ namespace m0.ZeroCode
                 DeleteAllEdgesFromBaseVertex();
 
                 MoveAllParseRootEdgesToBaseVertex();
+                if (Metrics != null) Metrics.Mark(ref phase, ref Metrics.ReplaceTicks);
             }
             else
             {
