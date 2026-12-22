@@ -416,48 +416,218 @@ namespace m0.UIWpf
 
         public static System.Windows.Size GetWpfScreenSizeFromPoint(Point wpfPoint)
         {
-            // Znajdź źródło (dla DPI)
-            var source = PresentationSource.FromVisual(m0Main.Instance);
-            if (source == null)
-                return new System.Windows.Size(0, 0); // fallback
+            Rect workArea = GetWorkingAreaInDips(wpfPoint, m0Main.Instance);
+            return new System.Windows.Size(workArea.Width, workArea.Height);
+        }
 
-            // Macierz przekształcenia z WPF -> fizyczne piksele
-            var transformToDevice = source.CompositionTarget.TransformToDevice;
-            var transformFromDevice = source.CompositionTarget.TransformFromDevice;
+        public static Rect GetWorkingAreaInDips(Window window)
+        {
+            if (window == null)
+                return SystemParameters.WorkArea;
 
-            // Konwersja WPF → fizyczne piksele
-            int physicalX = (int)(wpfPoint.X * transformToDevice.M11);
-            int physicalY = (int)(wpfPoint.Y * transformToDevice.M22);
+            IntPtr windowHandle = new WindowInteropHelper(window).Handle;
+            Screen screen = windowHandle != IntPtr.Zero
+                ? Screen.FromHandle(windowHandle)
+                : Screen.PrimaryScreen;
+            return ConvertWorkingAreaToDips(screen.WorkingArea, window);
+        }
 
-            // Znajdź monitor zawierający ten punkt
-            var screen = Screen.FromPoint(new System.Drawing.Point(physicalX, physicalY));
-            var bounds = screen.WorkingArea;
+        public static Rect GetWindowBoundsInDips(Window window)
+        {
+            if (window == null)
+                return Rect.Empty;
 
-            // Konwersja granic ekranu z pikseli → WPF
-            Point topLeft = transformFromDevice.Transform(new Point(bounds.Left, bounds.Top));
-            Point bottomRight = transformFromDevice.Transform(new Point(bounds.Right, bounds.Bottom));
+            IntPtr windowHandle = new WindowInteropHelper(window).Handle;
+            if (windowHandle == IntPtr.Zero
+                || !GetWindowRect(windowHandle, out NativeWindowRectangle rectangle))
+            {
+                return new Rect(
+                    window.Left,
+                    window.Top,
+                    window.ActualWidth,
+                    window.ActualHeight);
+            }
 
-            // Oblicz rozmiary
-            double widthWpf = bottomRight.X - topLeft.X;
-            double heightWpf = bottomRight.Y - topLeft.Y;
+            PresentationSource source = PresentationSource.FromVisual(window);
+            if (source == null || source.CompositionTarget == null)
+            {
+                return new Rect(
+                    window.Left,
+                    window.Top,
+                    window.ActualWidth,
+                    window.ActualHeight);
+            }
 
-            return new System.Windows.Size(widthWpf, heightWpf);
+            Point topLeft = source.CompositionTarget.TransformFromDevice.Transform(
+                new Point(rectangle.Left, rectangle.Top));
+            Point bottomRight = source.CompositionTarget.TransformFromDevice.Transform(
+                new Point(rectangle.Right, rectangle.Bottom));
+            return new Rect(topLeft, bottomRight);
+        }
+
+        public static void ClampWindowToWorkingArea(Window window)
+        {
+            if (window == null || window.WindowState != WindowState.Normal)
+                return;
+
+            if (double.IsNaN(window.Left) || double.IsNaN(window.Top))
+            {
+                ScheduleWorkingAreaClamp(window);
+                return;
+            }
+
+            double windowWidth = GetPlacementWidth(window);
+            double windowHeight = GetPlacementHeight(window);
+            if (windowWidth <= 0 || windowHeight <= 0)
+            {
+                ScheduleWorkingAreaClamp(window);
+                return;
+            }
+
+            Rect virtualScreen = new Rect(
+                SystemParameters.VirtualScreenLeft,
+                SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth,
+                SystemParameters.VirtualScreenHeight);
+            Rect windowRectangle = new Rect(
+                window.Left,
+                window.Top,
+                windowWidth,
+                windowHeight);
+            // Test probes sit far outside the desktop. Leave those windows alone.
+            if (!windowRectangle.IntersectsWith(virtualScreen))
+                return;
+
+            Rect workArea = GetWorkingAreaInDips(window);
+            double clampedLeft = ClampOriginToRange(
+                window.Left,
+                windowWidth,
+                workArea.Left,
+                workArea.Right);
+            double clampedTop = ClampOriginToRange(
+                window.Top,
+                windowHeight,
+                workArea.Top,
+                workArea.Bottom);
+
+            if (Math.Abs(clampedLeft - window.Left) > 0.1)
+                window.Left = clampedLeft;
+            if (Math.Abs(clampedTop - window.Top) > 0.1)
+                window.Top = clampedTop;
         }
 
         public static void SetWindowPosition(Window window, Point position)
         {
-            System.Windows.Size size = GetWpfScreenSizeFromPoint(position);
+            Rect workArea = GetWorkingAreaInDips(position, window);
+            double windowWidth = GetPlacementWidth(window);
+            double windowHeight = GetPlacementHeight(window);
 
-            Point position_tobe = new Point(position.X, position.Y);
-            
-            if (position.X + window.ActualWidth > size.Width)
-                position_tobe.X = size.Width - window.ActualWidth;
+            Point position_tobe = new Point(
+                ClampOriginToRange(position.X, windowWidth, workArea.Left, workArea.Right),
+                ClampOriginToRange(position.Y, windowHeight, workArea.Top, workArea.Bottom));
 
-            if (position.Y + window.ActualHeight > size.Height)
-                position_tobe.Y = size.Height - window.ActualHeight;
+            m0.MinusZero.Instance.Log(
+                1,
+                "DialogPlace.SetWindowPosition",
+                "input=" + position.X + "," + position.Y
+                + " actualWidth=" + window.ActualWidth
+                + " actualHeight=" + window.ActualHeight
+                + " placementWidth=" + windowWidth
+                + " placementHeight=" + windowHeight
+                + " workArea=" + workArea.Left + "," + workArea.Top + "," + workArea.Right + "," + workArea.Bottom
+                + " result=" + position_tobe.X + "," + position_tobe.Y);
 
             window.Left = position_tobe.X;
             window.Top = position_tobe.Y;
+        }
+
+        static Rect GetWorkingAreaInDips(Point wpfPoint, Visual dpiSource)
+        {
+            PresentationSource source = dpiSource != null
+                ? PresentationSource.FromVisual(dpiSource)
+                : null;
+            if (source == null && m0Main.Instance != null)
+                source = PresentationSource.FromVisual(m0Main.Instance);
+            if (source == null || source.CompositionTarget == null)
+                return SystemParameters.WorkArea;
+
+            int physicalX = (int)(wpfPoint.X * source.CompositionTarget.TransformToDevice.M11);
+            int physicalY = (int)(wpfPoint.Y * source.CompositionTarget.TransformToDevice.M22);
+            Screen screen = Screen.FromPoint(new System.Drawing.Point(physicalX, physicalY));
+            return ConvertWorkingAreaToDips(screen.WorkingArea, dpiSource);
+        }
+
+        static Rect ConvertWorkingAreaToDips(
+            System.Drawing.Rectangle workingArea,
+            Visual dpiSource)
+        {
+            PresentationSource source = dpiSource != null
+                ? PresentationSource.FromVisual(dpiSource)
+                : null;
+            if (source == null && m0Main.Instance != null)
+                source = PresentationSource.FromVisual(m0Main.Instance);
+            if (source == null || source.CompositionTarget == null)
+                return SystemParameters.WorkArea;
+
+            Point topLeft = source.CompositionTarget.TransformFromDevice.Transform(
+                new Point(workingArea.Left, workingArea.Top));
+            Point bottomRight = source.CompositionTarget.TransformFromDevice.Transform(
+                new Point(workingArea.Right, workingArea.Bottom));
+            return new Rect(topLeft, bottomRight);
+        }
+
+        static double GetPlacementWidth(Window window)
+        {
+            double width = !double.IsNaN(window.Width) && window.Width > 0
+                ? window.Width
+                : window.ActualWidth;
+            if (width <= 0)
+                return 0;
+
+            // TrackWindowSize writes the already scaled Width. Before that,
+            // placement still has to reserve the size the window will occupy.
+            if (!UiScale.GetTrackWindowSize(window))
+                width *= UiScale.Instance.Scale;
+            return width;
+        }
+
+        static double GetPlacementHeight(Window window)
+        {
+            double height = !double.IsNaN(window.Height) && window.Height > 0
+                ? window.Height
+                : window.ActualHeight;
+            if (height <= 0)
+                return 0;
+
+            if (!UiScale.GetTrackWindowSize(window))
+                height *= UiScale.Instance.Scale;
+            return height;
+        }
+
+        static double ClampOriginToRange(
+            double origin,
+            double size,
+            double rangeStart,
+            double rangeEnd)
+        {
+            double rangeSize = rangeEnd - rangeStart;
+            if (size >= rangeSize)
+                return rangeStart;
+            if (origin < rangeStart)
+                return rangeStart;
+            if (origin + size > rangeEnd)
+                return rangeEnd - size;
+            return origin;
+        }
+
+        static void ScheduleWorkingAreaClamp(Window window)
+        {
+            if (window.IsLoaded)
+                return;
+
+            window.Dispatcher.BeginInvoke(
+                DispatcherPriority.Loaded,
+                new Action(() => ClampWindowToWorkingArea(window)));
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -498,6 +668,14 @@ namespace m0.UIWpf
 
             if (!GetWindowRect(windowHandle, out NativeWindowRectangle windowRectangle))
                 return;
+
+            m0.MinusZero.Instance.Log(
+                1,
+                "DialogPlace.SetWindowPositionNearPhysicalPoint.Before",
+                "input=" + positionInPhysicalPixels.X + "," + positionInPhysicalPixels.Y
+                + " actualWidth=" + window.ActualWidth
+                + " actualHeight=" + window.ActualHeight
+                + " windowRect=" + windowRectangle.Left + "," + windowRectangle.Top + "," + windowRectangle.Right + "," + windowRectangle.Bottom);
 
             System.Drawing.Point anchorPoint =
                 new System.Drawing.Point(
@@ -586,6 +764,17 @@ namespace m0.UIWpf
             // Those stay unset when only the HWND is moved, and Windows
             // then puts the window at the default spot on the side of the screen.
             RememberWindowOriginInDips(window);
+
+            if (GetWindowRect(windowHandle, out NativeWindowRectangle loggedWindowRectangle))
+            {
+                m0.MinusZero.Instance.Log(
+                    1,
+                    "DialogPlace.SetWindowPositionNearPhysicalPoint.After",
+                    "workingArea=" + workingArea.Left + "," + workingArea.Top + "," + workingArea.Right + "," + workingArea.Bottom
+                    + " windowRect=" + loggedWindowRectangle.Left + "," + loggedWindowRectangle.Top + "," + loggedWindowRectangle.Right + "," + loggedWindowRectangle.Bottom
+                    + " left=" + window.Left
+                    + " top=" + window.Top);
+            }
         }
 
         static void RememberWindowOriginInDips(Window window)

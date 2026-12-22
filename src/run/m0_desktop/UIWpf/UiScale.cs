@@ -208,6 +208,20 @@ namespace m0.UIWpf
             if (state.Applying)
                 return;
 
+            Rect workArea = SystemParameters.WorkArea;
+            MinusZero.Instance.Log(
+                1,
+                "DialogPlace.ApplyWindowSize.Before",
+                window.GetType().FullName
+                + " scale=" + Instance.Scale
+                + " left=" + window.Left
+                + " top=" + window.Top
+                + " width=" + window.Width
+                + " height=" + window.Height
+                + " actualWidth=" + window.ActualWidth
+                + " actualHeight=" + window.ActualHeight
+                + " workArea=" + workArea.Left + "," + workArea.Top + "," + workArea.Width + "," + workArea.Height);
+
             state.Applying = true;
             try
             {
@@ -221,6 +235,24 @@ namespace m0.UIWpf
             {
                 state.Applying = false;
             }
+
+            WpfUtil.ClampWindowToWorkingArea(window);
+            window.Dispatcher.BeginInvoke(
+                DispatcherPriority.Render,
+                new Action(() => WpfUtil.ClampWindowToWorkingArea(window)));
+
+            MinusZero.Instance.Log(
+                1,
+                "DialogPlace.ApplyWindowSize.After",
+                window.GetType().FullName
+                + " scale=" + Instance.Scale
+                + " left=" + window.Left
+                + " top=" + window.Top
+                + " width=" + window.Width
+                + " height=" + window.Height
+                + " actualWidth=" + window.ActualWidth
+                + " actualHeight=" + window.ActualHeight
+                + " workArea=" + workArea.Left + "," + workArea.Top + "," + workArea.Width + "," + workArea.Height);
         }
 
         static void OnPopupLoaded(object sender, RoutedEventArgs e)

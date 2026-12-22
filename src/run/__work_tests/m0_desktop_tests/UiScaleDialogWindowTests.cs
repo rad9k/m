@@ -10,10 +10,34 @@ namespace m0_desktop_tests;
 [Collection(DesktopGraphCollection.Name)]
 public sealed class UiScaleDialogWindowTests
 {
+    static Window? lifetimeWindow;
+
     public UiScaleDialogWindowTests(
         DesktopBootstrapFixture fixture)
     {
         _ = fixture;
+        StaTestHost.Run(EnsureLifetimeWindow);
+    }
+
+    static void EnsureLifetimeWindow()
+    {
+        if (lifetimeWindow != null)
+            return;
+
+        lifetimeWindow = new Window
+        {
+            Width = 1,
+            Height = 1,
+            Left = -20000,
+            Top = -20000,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            Content = new Grid()
+        };
+        lifetimeWindow.Show();
+        PumpDispatcher();
     }
 
     [Fact]
@@ -212,6 +236,76 @@ public sealed class UiScaleDialogWindowTests
             return;
 
         window.Close();
+    }
+
+    [Fact]
+    public void ScaledDialogWindowStaysInsideWorkingArea()
+    {
+        StaTestHost.Run(
+            () =>
+            {
+                double previousScale = UiScale.Instance.Scale;
+                Window dialog = null;
+
+                try
+                {
+                    UiScale.Instance.Scale = 1.5;
+
+                    Rect workArea = SystemParameters.WorkArea;
+                    dialog = new DialogWindowProbe
+                    {
+                        Width = 300,
+                        Height = 200,
+                        Content = new Grid(),
+                        ShowActivated = false,
+                        WindowStartupLocation = WindowStartupLocation.Manual,
+                        Left = workArea.Right - 300,
+                        Top = workArea.Bottom - 200
+                    };
+                    dialog.Show();
+                    PumpDispatcher();
+                    PumpDispatcher();
+
+                    Assert.Equal(450, dialog.Width, 0);
+                    Assert.Equal(300, dialog.Height, 0);
+                    AssertWindowInsideWorkArea(
+                        dialog,
+                        WpfUtil.GetWorkingAreaInDips(dialog));
+
+                    UiScale.Instance.Scale = 1.75;
+                    PumpDispatcher();
+                    PumpDispatcher();
+
+                    Assert.Equal(525, dialog.Width, 0);
+                    Assert.Equal(350, dialog.Height, 0);
+                    AssertWindowInsideWorkArea(
+                        dialog,
+                        WpfUtil.GetWorkingAreaInDips(dialog));
+                }
+                finally
+                {
+                    Close(dialog);
+                    UiScale.Instance.Scale = previousScale;
+                }
+            });
+    }
+
+    static void AssertWindowInsideWorkArea(
+        Window window,
+        Rect workArea)
+    {
+        Assert.True(
+            window.Left >= workArea.Left - 1,
+            "left=" + window.Left + " workAreaLeft=" + workArea.Left);
+        Assert.True(
+            window.Top >= workArea.Top - 1,
+            "top=" + window.Top + " workAreaTop=" + workArea.Top);
+        Assert.True(
+            window.Left + window.Width <= workArea.Right + 1,
+            "right=" + (window.Left + window.Width) + " workAreaRight=" + workArea.Right);
+        Assert.True(
+            window.Top + window.Height <= workArea.Bottom + 1,
+            "bottom=" + (window.Top + window.Height) + " workAreaBottom=" + workArea.Bottom);
     }
 
     sealed class DialogWindowProbe : Window

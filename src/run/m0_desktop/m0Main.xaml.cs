@@ -678,15 +678,103 @@ namespace m0
 
         public void ShowContentFloating_withSize(object obj, double DialogWindowWidth, double DialogWindowHeight){            
             LayoutAnchorable a=_ShowContent(obj);
-            
 
-            a.FloatingTop = this.Top + (this.Height / 2) - (Math.Min(this.Height,DialogWindowHeight) / 2);
-            a.FloatingLeft = this.Left + (this.Width / 2) - (Math.Min(this.Width,DialogWindowWidth) / 2);
+            double scale = UiScale.Instance.Scale;
+            double scaledDialogWidth = DialogWindowWidth * scale;
+            double scaledDialogHeight = DialogWindowHeight * scale;
+            Rect ownerBounds = GetOwnerBoundsForFloatingDialog();
+
+            a.FloatingTop = ownerBounds.Top + (ownerBounds.Height / 2) - (Math.Min(ownerBounds.Height, scaledDialogHeight) / 2);
+            a.FloatingLeft = ownerBounds.Left + (ownerBounds.Width / 2) - (Math.Min(ownerBounds.Width, scaledDialogWidth) / 2);
 
             a.FloatingWidth = DialogWindowWidth;
-            a.FloatingHeight = DialogWindowHeight;            
+            a.FloatingHeight = DialogWindowHeight;
+
+            Rect workArea = SystemParameters.WorkArea;
+            MinusZero.Instance.Log(
+                1,
+                "DialogPlace.ShowContentFloating",
+                "scale=" + scale
+                + " state=" + WindowState
+                + " left=" + Left
+                + " top=" + Top
+                + " width=" + Width
+                + " height=" + Height
+                + " actualWidth=" + ActualWidth
+                + " actualHeight=" + ActualHeight
+                + " ownerLeft=" + ownerBounds.Left
+                + " ownerTop=" + ownerBounds.Top
+                + " ownerWidth=" + ownerBounds.Width
+                + " ownerHeight=" + ownerBounds.Height
+                + " requestedWidth=" + DialogWindowWidth
+                + " requestedHeight=" + DialogWindowHeight
+                + " scaledWidth=" + scaledDialogWidth
+                + " scaledHeight=" + scaledDialogHeight
+                + " floatingLeft=" + a.FloatingLeft
+                + " floatingTop=" + a.FloatingTop
+                + " workArea=" + workArea.Left + "," + workArea.Top + "," + workArea.Width + "," + workArea.Height);
 
             a.Float();
+
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Loaded,
+                new Action(() => LogFloatingDialogPlacement(a)));
+        }
+
+        Rect GetOwnerBoundsForFloatingDialog()
+        {
+            if (WindowState == WindowState.Maximized)
+                return WpfUtil.GetWindowBoundsInDips(this);
+
+            return new Rect(Left, Top, ActualWidth, ActualHeight);
+        }
+
+        static void LogFloatingDialogPlacement(LayoutAnchorable anchorable)
+        {
+            if (anchorable == null)
+                return;
+
+            LayoutAnchorableFloatingWindowControl floatingWindow = null;
+            foreach (Window window in Application.Current.Windows)
+            {
+                LayoutAnchorableFloatingWindowControl candidate = window as LayoutAnchorableFloatingWindowControl;
+                if (candidate == null)
+                    continue;
+
+                LayoutAnchorableFloatingWindow model = candidate.Model as LayoutAnchorableFloatingWindow;
+                if (model == null)
+                    continue;
+
+                foreach (LayoutAnchorable child in model.Descendents().OfType<LayoutAnchorable>())
+                {
+                    if (ReferenceEquals(child, anchorable))
+                    {
+                        floatingWindow = candidate;
+                        break;
+                    }
+                }
+
+                if (floatingWindow != null)
+                    break;
+            }
+
+            if (floatingWindow == null)
+            {
+                MinusZero.Instance.Log(1, "DialogPlace.FloatingWindow", "window=null");
+                return;
+            }
+
+            Rect workArea = SystemParameters.WorkArea;
+            MinusZero.Instance.Log(
+                1,
+                "DialogPlace.FloatingWindow",
+                "left=" + floatingWindow.Left
+                + " top=" + floatingWindow.Top
+                + " width=" + floatingWindow.Width
+                + " height=" + floatingWindow.Height
+                + " actualWidth=" + floatingWindow.ActualWidth
+                + " actualHeight=" + floatingWindow.ActualHeight
+                + " workArea=" + workArea.Left + "," + workArea.Top + "," + workArea.Width + "," + workArea.Height);
         }
 
         public void CloseWindowByContent(object obj)
