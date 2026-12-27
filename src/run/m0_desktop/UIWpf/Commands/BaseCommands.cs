@@ -413,13 +413,14 @@ namespace m0.UIWpf.Commands
 
         public static void OpenVisualiserFirstSelectedEdgeSynchronised(IVertex baseVertex, IVertex inputVertex)
         {
-            IVertex baseEdgeVertex = EdgeHelper.CreateTempEdgeVertex(null, baseVertex.Get(false, "Meta:"), baseVertex.Get(false, "To:"));
-
-            IPlatformClass pc = (IPlatformClass)PlatformClass.CreatePlatformObject(inputVertex.Get(false, "VisualiserClass:"), baseEdgeVertex);
-            
+            IVertex visualiserClassVertex = inputVertex.Get(false, "VisualiserClass:");
             IVertex masterVisualiser = inputVertex.Get(false, "MasterVisualiser:");
 
-            FirstSelectedEdgeSynchronisedHelper helper = new FirstSelectedEdgeSynchronisedHelper(masterVisualiser, pc.Vertex);            
+            IVertex baseEdgeVertex = EdgeHelper.CreateTempEdgeVertex(null, baseVertex.Get(false, "Meta:"), baseVertex.Get(false, "To:"));
+
+            IPlatformClass pc = (IPlatformClass)PlatformClass.CreatePlatformObject(visualiserClassVertex, baseEdgeVertex);
+
+            FirstSelectedEdgeSynchronisedHelper helper = new FirstSelectedEdgeSynchronisedHelper(masterVisualiser, pc.Vertex);
 
             MinusZero.Instance.UserInteraction.ShowContent(pc);
 

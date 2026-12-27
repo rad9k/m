@@ -20,7 +20,13 @@ namespace m0.UIWpf.Commands
             this.masterVisualiserVertex = masterVisualiserVertex;
             this.detailVisualiserVertex = detailVisualiserVertex;
 
+            if (masterVisualiserVertex == null)
+                return;
+
             IVertex selectedEdgesVertex = GraphUtil.GetQueryOutFirst(masterVisualiserVertex, "SelectedEdges", null);
+
+            if (selectedEdgesVertex == null)
+                return;
 
             AddGraphChangeTrigger(selectedEdgesVertex);
         }
@@ -45,6 +51,9 @@ namespace m0.UIWpf.Commands
         {
             INoInEdgeInOutVertexVertex stack = exe.Stack;
 
+            if (masterVisualiserVertex == null)
+                return exe.Stack;
+
             IVertex selectedEdgesVertex = GraphUtil.GetQueryOutFirst(masterVisualiserVertex, "SelectedEdges", null);
 
             if (ExecutionFlowHelper.IsEdgeAddedRemovedDiscardedFrom(stack, selectedEdgesVertex))
@@ -55,7 +64,13 @@ namespace m0.UIWpf.Commands
 
         public void DoSynchronise()
         {
+            if (masterVisualiserVertex == null)
+                return;
+
             IVertex selectedEdgesVertex = GraphUtil.GetQueryOutFirst(masterVisualiserVertex, "SelectedEdges", null);
+
+            if (selectedEdgesVertex == null)
+                return;
 
             Synchronise(selectedEdgesVertex);
         }
