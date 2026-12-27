@@ -1,6 +1,7 @@
 ﻿using m0.Foundation;
 using m0.Graph;
 using m0.ZeroCode.Helpers;
+using m0.ZeroTypes;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -28,17 +29,6 @@ namespace m0.ZeroUML.Instructions
 
                 bool shouldAdd = false;
 
-                IVertex defaultValue = GraphUtil.GetQueryOutFirst(child.To, "$DefaultValue", null);
-
-                object value = null;
-
-                if (defaultValue != null) {
-                    shouldAdd = true;
-                    value = defaultValue.Value;
-                }
-                else
-                    value = "";
-
                 IVertex minCardinality = GraphUtil.GetQueryOutFirst(child.To, "$MinCardinality", null);
 
                 int minCardinalityValue;
@@ -47,9 +37,33 @@ namespace m0.ZeroUML.Instructions
                     minCardinalityValue = (int)GraphUtil.GetIntegerValue(minCardinality);                
                 else
                     minCardinalityValue = 1;
-                
+
+                IVertex defaultValueLink = GraphUtil.GetQueryOutFirst(child.To, "$DefaultValueLink", null);
+
+                if (defaultValueLink != null)
+                {
+                    shouldAdd = true;
+                    MinusZero.Instance.Log(4, "ZeroUMLInstructionHelpers.AddInstance", "Adding $DefaultValueLink for " + GraphUtil.GetStringValue(child.To));
+
+                    for (int x = 0; x < minCardinalityValue; x++)
+                        nv.AddEdge(child.To, defaultValueLink);
+                }
+                else
+                {
+                    IVertex defaultValue = GraphUtil.GetQueryOutFirst(child.To, "$DefaultValue", null);
+
+                    object value = null;
+
+                    if (defaultValue != null) {
+                        shouldAdd = true;
+                        value = defaultValue.Value;
+                    }
+                    else
+                        value = "";
+
                     for (int x = 0; x < minCardinalityValue; x++)
                         nv.AddVertex(child.To, value);
+                }
             }
                 
             return nv;

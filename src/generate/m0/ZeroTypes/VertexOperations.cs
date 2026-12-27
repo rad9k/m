@@ -311,10 +311,19 @@ namespace m0.ZeroTypes
                 }
 
                 if (canAdd)
-                    if (GraphUtil.ExistQueryOut(child.To, "$DefaultValue", null))
+                {
+                    IVertex defaultValueLink = GraphUtil.GetQueryOutFirst(child.To, "$DefaultValueLink", null);
+
+                    if (defaultValueLink != null)
+                    {
+                        MinusZero.Instance.Log(4, "VertexOperations.AddInstanceAndReturnEdge", "Adding $DefaultValueLink for " + GraphUtil.GetStringValue(child.To));
+                        nv.AddEdge(child.To, defaultValueLink);
+                    }
+                    else if (GraphUtil.ExistQueryOut(child.To, "$DefaultValue", null))
                         nv.AddVertex(child.To, GraphUtil.GetQueryOutFirst(child.To, "$DefaultValue", null).Value);
                     else
                         nv.AddVertex(child.To, null); // ? XXX
+                }
             }
 
             return ne;

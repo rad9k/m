@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using m0.Foundation;
 using m0.Graph;
+using m0.ZeroTypes;
 
 namespace m0.ZeroUML
 {
@@ -49,7 +50,19 @@ namespace m0.ZeroUML
             IVertex AttributeVertices = ObjectVertex.GetAll(false, @"$Is:\Attribute:");
 
             foreach (IEdge e in AttributeVertices)
-                if(e.To.Get(false,"$DefaultValue:") != null)
+                if (VertexOperations.IsLink(e.To))
+                {
+                    IVertex defaultValueLink = e.To.Get(false, "$DefaultValueLink:");
+
+                    if (defaultValueLink != null)
+                    {
+                        MinusZero.Instance.Log(4, "ClassVertex.AddAllAttributesAndAssociationsVertices", "Adding Attribute $DefaultValueLink for " + GraphUtil.GetStringValue(e.To));
+                        ObjectVertex.AddEdge(e.To, defaultValueLink);
+                    }
+                    else if (GraphUtil.GetIntegerValueOr0(e.To.Get(false, "$MinCardinality:")) != 0)
+                        ObjectVertex.AddVertex(e.To, null);
+                }
+                else if(e.To.Get(false,"$DefaultValue:") != null)
                     ObjectVertex.AddVertex(e.To, e.To.Get(false, "$DefaultValue:").Value);
                 else if (GraphUtil.GetIntegerValueOr0(e.To.Get(false, "$MinCardinality:")) != 0)
                     ObjectVertex.AddVertex(e.To, null);
@@ -65,10 +78,17 @@ namespace m0.ZeroUML
             IVertex AssociationVertices = ObjectVertex.GetAll(false, @"$Is:\Association:");
 
             foreach (IEdge e in AssociationVertices)
-                if (e.To.Get(false, "$DefaultValue:") != null)
-                    ObjectVertex.AddEdge(e.To, e.To.Get(false, "$DefaultValue:"));
+            {
+                IVertex defaultValueLink = e.To.Get(false, "$DefaultValueLink:");
+
+                if (defaultValueLink != null)
+                {
+                    MinusZero.Instance.Log(4, "ClassVertex.AddAllAttributesAndAssociationsVertices", "Adding Association $DefaultValueLink for " + GraphUtil.GetStringValue(e.To));
+                    ObjectVertex.AddEdge(e.To, defaultValueLink);
+                }
                 else
                     ObjectVertex.AddVertex(e.To, null);
+            }
         }
 
         public static void AddIsClassAndAllAttributesAndAssociations(IVertex ObjectVertex, IVertex ClassVertex)
