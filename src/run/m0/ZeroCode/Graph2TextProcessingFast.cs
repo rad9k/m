@@ -27,7 +27,6 @@ namespace m0.ZeroCode
         private bool pathsIndexed;
         private readonly HashSet<IEdge> newLinesBeenList = new(ReferenceEqualityComparer.Instance);
         private Dictionary<IVertex, List<ImportScope.Binding>> importsByTarget;
-        private Dictionary<string, List<VertexDataFast>> localNames;
         private bool linearFragment;
 
         public Graph2TextProcessingFast(IVertex formalTextLanguage)
@@ -120,7 +119,6 @@ namespace m0.ZeroCode
                 Source.Clear();
                 importScope = null;
                 importsByTarget = null;
-                localNames = null;
                 linkMetas.Clear();
                 nextOwners.Clear();
                 sequenceBlocks.Clear();
@@ -391,32 +389,16 @@ namespace m0.ZeroCode
         {
             if (!shouldUseCurrentPathForFirstVertexAppend || string.IsNullOrEmpty(link) || target?.Value == null)
                 return link;
-            if (localNames == null)
-            {
-                localNames = new(StringComparer.Ordinal);
-                foreach (var pair in SubGraphVerticesDictionary)
-                {
-                    string name = pair.Key.Value?.ToString();
-                    if (name == null)
-                        continue;
-                    if (!localNames.TryGetValue(name, out var list))
-                        localNames.Add(name, list = new());
-                    list.Add(pair.Value);
-                }
-            }
-            if (!localNames.TryGetValue(target.Value.ToString(), out var candidates))
+            if (!SubGraphVerticesDictionary.TryGetValue(target, out VertexDataFast localVertex)
+                || localVertex == null
+                || string.IsNullOrEmpty(localVertex.LinkString))
                 return link;
-            VertexDataFast best = null;
-            foreach (var candidate in candidates)
-            {
-                string path = candidate.LinkString;
-                if (string.IsNullOrEmpty(path) || (link != path && !link.EndsWith("\\" + path)))
-                    continue;
-                if (best == null || candidate.NestedLevel < best.NestedLevel ||
-                    (candidate.NestedLevel == best.NestedLevel && path.Length < best.LinkString.Length))
-                    best = candidate;
-            }
-            return best?.LinkString ?? link;
+
+            string path = localVertex.LinkString;
+            if (link != path && !link.EndsWith("\\" + path))
+                return link;
+
+            return path;
         }
     }
 }

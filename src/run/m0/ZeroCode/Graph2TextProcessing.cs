@@ -853,10 +853,9 @@ namespace m0.ZeroCode
 
             string matchingLocalAlias = SubGraphVerticesDictionary
                 .Where(kvp => kvp.Key != null
-                    && kvp.Key.Value != null
+                    && ReferenceEquals(kvp.Key, linkedVertex)
                     && kvp.Value != null
                     && !string.IsNullOrEmpty(kvp.Value.LinkString)
-                    && GeneralUtil.CompareStrings(kvp.Key.Value, linkedVertex.Value)
                     && (linkToConvert == kvp.Value.LinkString || linkToConvert.EndsWith("\\" + kvp.Value.LinkString)))
                 .OrderBy(kvp => kvp.Value.NestedLevel)
                 .ThenBy(kvp => kvp.Value.LinkString.Length)
