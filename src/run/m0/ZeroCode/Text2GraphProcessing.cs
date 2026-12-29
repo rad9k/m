@@ -1746,8 +1746,9 @@ namespace m0.ZeroCode
             ImportScope.Resolution resolution = importScope.Resolve(link, out IVertex importedVertex);
             if (resolution == ImportScope.Resolution.Found)
                 return importedVertex;
-            if (resolution == ImportScope.Resolution.Ambiguous)
-                return MinusZero.Instance.Empty;
+            // Ambiguous default imports can appear after a meta reparse, when the
+            // live package and a detached previous copy both answer the same name.
+            // Keep looking in the graph currently being parsed before giving up.
 
             // Colon and <<"n">> links are walked edge by edge. One $ParseRoot
             // query string drops a second colon segment such as User:\Address:.
@@ -4370,6 +4371,370 @@ namespace m0.ZeroCode
             newParsedGraphVerticesReady = false;
         }
 
+        // Keyword tables and default imports cache vertices from Base and ZeroUML.
+        // After those graphs are replaced, later parses must rebuild the cache.
+        void InvalidateLanguageDictionariesAfterReparse()
+        {
+            if (OldSubGraphVertexCount() <= 1 || dict?.FormalTextLanguageVertex == null)
+                return;
+
+            IVertex languageVertex = dict.FormalTextLanguageVertex;
+            DictionariesForFormalTextLanguageFactory.Evict(languageVertex);
+            DictionariesForFormalTextLanguageFactoryFast.Evict(languageVertex);
+            Text2GraphProcessingCompiled.Invalidate(languageVertex);
+            dict = DictionariesForFormalTextLanguageFactory.Get(languageVertex);
+            RefreshCachedMetaVertices();
+            ZeroCodeEngine.InvalidateGenerators();
+        }
+
+        internal static void RefreshCachedMetaVertices()
+        {
+            IVertex baseMeta = GraphUtil.GetQueryOutFirst(
+                MinusZero.Instance.Root,
+                null,
+                "System")
+                ?.Get(false, @"Meta\Base");
+            IVertex vertexMeta = GraphUtil.GetQueryOutFirst(baseMeta, null, "Vertex");
+
+            smb = baseMeta;
+            NewLine_meta = GraphUtil.GetQueryOutFirst(baseMeta, null, "$NewLine");
+
+            if (vertexMeta == null)
+                return;
+
+            MinusZero.Instance.Inherits = GraphUtil.GetQueryOutFirst(vertexMeta, null, "$Inherits");
+            MinusZero.Instance.StackFrameInherits = GraphUtil.GetQueryOutFirst(vertexMeta, null, "$StackFrameInherits");
+            MinusZero.Instance.EdgeTarget = GraphUtil.GetQueryOutFirst(vertexMeta, null, "$EdgeTarget");
+            MinusZero.Instance.Is = GraphUtil.GetQueryOutFirst(vertexMeta, null, "$Is");
+            MinusZero.Instance.IsAggregation = GraphUtil.GetQueryOutFirst(vertexMeta, null, "$IsAggregation");
+        }
+
+        void LogZeroTypesReparseDiagnostics(string stage, IVertex errors)
+        {
+            if (baseVertex == null || !GeneralUtil.CompareStrings(baseVertex, "ZeroTypes"))
+                return;
+
+            int errorCount = 0;
+            if (errors?.OutEdgesRaw != null)
+                errorCount = errors.OutEdgesRaw.Count;
+
+            IVertex liveString = GraphUtil.GetQueryOutFirst(baseVertex, null, "String");
+            IVertex liveVertexType = GraphUtil.GetQueryOutFirst(baseVertex, null, "VertexType");
+            IVertex liveEdge = GraphUtil.GetQueryOutFirst(baseVertex, null, "Edge");
+            IVertex liveFrom = GraphUtil.GetQueryOutFirst(liveEdge, null, "From");
+            IVertex liveException = GraphUtil.GetQueryOutFirst(baseVertex, null, "Exception");
+            IVertex getOutEdges = GraphUtil.GetQueryOutFirst(
+                GraphUtil.GetQueryOutFirst(
+                    GraphUtil.GetQueryOutFirst(baseVertex, null, "ExecutionFlow"),
+                    null,
+                    "VertexEval"),
+                null,
+                "GetOutEdges");
+            IVertex output = GraphUtil.GetQueryOutFirst(getOutEdges, "Output", null);
+            IVertex outputTarget = GraphUtil.GetQueryOutFirst(output, "$VertexTarget", null);
+            if (outputTarget == null)
+                outputTarget = GraphUtil.GetQueryOutFirst(output, "$EdgeTarget", null);
+
+            HashSet<IVertex> reachable = new HashSet<IVertex>(
+                GraphUtil.GetSubGraphWithoutLinksAsList(MinusZero.Instance.Root),
+                ReferenceEqualityComparer.Instance);
+
+            int dangling = 0;
+            foreach (IVertex vertex in GraphUtil.GetSubGraphWithoutLinksAsList(baseVertex))
+            {
+                if (vertex?.OutEdgesRaw == null)
+                    continue;
+                foreach (IEdge edge in vertex.OutEdgesRaw)
+                {
+                    if (edge?.Meta != null &&
+                        edge.Meta != MinusZero.Instance.Empty &&
+                        !reachable.Contains(edge.Meta))
+                        dangling++;
+                    if (edge?.To != null &&
+                        edge.To != MinusZero.Instance.Empty &&
+                        !reachable.Contains(edge.To))
+                        dangling++;
+                }
+            }
+
+            IVertex language = dict?.FormalTextLanguageVertex;
+            IVertex defaultImports = GraphUtil.GetQueryOutFirst(language, "DefaultImports", null);
+            bool importZeroTypesLive = false;
+            bool importExecutionFlowLive = false;
+            if (defaultImports?.OutEdgesRaw != null)
+            {
+                foreach (IEdge importEdge in defaultImports.OutEdgesRaw)
+                {
+                    if (importEdge?.To == null)
+                        continue;
+                    if (GeneralUtil.CompareStrings(importEdge.To, "ZeroTypes"))
+                        importZeroTypesLive = ReferenceEquals(importEdge.To, baseVertex);
+                    if (GeneralUtil.CompareStrings(importEdge.To, "ExecutionFlow"))
+                        importExecutionFlowLive = reachable.Contains(importEdge.To);
+                }
+            }
+
+            bool fromInSubgraph = false;
+            if (liveFrom != null && SubGraphPreProcessing != null)
+            {
+                foreach (IVertex subgraphVertex in SubGraphPreProcessing)
+                    if (object.ReferenceEquals(subgraphVertex, liveFrom))
+                    {
+                        fromInSubgraph = true;
+                        break;
+                    }
+            }
+
+            MinusZero.Instance.Log(
+                1,
+                "ZeroTypesReparse",
+                stage +
+                " errors=" + errorCount +
+                " subgraph=" + OldSubGraphVertexCount() +
+                " fromInSubgraph=" + fromInSubgraph +
+                " stringLive=" + (liveString != null && reachable.Contains(liveString)) +
+                " vertexTypeLive=" + (liveVertexType != null && reachable.Contains(liveVertexType)) +
+                " edgeFromLive=" + (liveFrom != null && reachable.Contains(liveFrom)) +
+                " exceptionLive=" + (liveException != null && reachable.Contains(liveException)) +
+                " outputTarget=" + GraphUtil.GetStringValue(outputTarget) +
+                " outputTargetLive=" + (outputTarget != null && reachable.Contains(outputTarget)) +
+                " importZeroTypesLive=" + importZeroTypesLive +
+                " importExecutionFlowLive=" + importExecutionFlowLive +
+                " dangling=" + dangling +
+                " cachedFromSame=" + ReferenceEquals(m0.ZeroTypes.Edge.From_meta, liveFrom));
+
+            if (errors?.OutEdgesRaw != null)
+            {
+                int logged = 0;
+                foreach (IEdge errorEdge in errors.OutEdgesRaw)
+                {
+                    if (logged >= 8)
+                        break;
+                    IVertex what = GraphUtil.GetQueryOutFirst(errorEdge.To, "What", null);
+                    IVertex where = GraphUtil.GetQueryOutFirst(errorEdge.To, "Where", null);
+                    MinusZero.Instance.Log(
+                        1,
+                        "ZeroTypesReparse",
+                        stage + " error where=" + GraphUtil.GetStringValue(where) +
+                        " what=" + GraphUtil.GetStringValue(what));
+                    logged++;
+                }
+            }
+        }
+
+        int OldSubGraphVertexCount()
+        {
+            if (SubGraphPreProcessing == null)
+                return 0;
+
+            int count = 0;
+            foreach (IVertex vertex in SubGraphPreProcessing)
+                if (vertex != null)
+                    count++;
+
+            return count;
+        }
+
+        // Reparse keeps the old subgraph attached until replacement. Imports then
+        // bind metas such as $EdgeTarget to those old vertices. Map them onto the
+        // newly parsed equivalents before the old subgraph is deleted.
+        void RetargetSelfMetaLinksInNewGraph()
+        {
+            if (OldSubGraphVertexCount() <= 1 || parseRoot == null)
+                return;
+
+            IEdge fileRootEdge = parseRoot.FirstOrDefault();
+            if (fileRootEdge?.To == null)
+                return;
+
+            var mapped = new Dictionary<IVertex, IVertex>(ReferenceEqualityComparer.Instance);
+            MapOldVertexToNewVertex(baseVertex, fileRootEdge.To, mapped);
+
+            if (mapped.Count == 0)
+                return;
+
+            var pending = new Stack<IVertex>();
+            var seen = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
+            pending.Push(parseRoot);
+
+            while (pending.Count > 0)
+            {
+                IVertex current = pending.Pop();
+                if (current == null || !seen.Add(current) || current.OutEdgesRaw == null)
+                    continue;
+
+                foreach (IEdge outgoing in current.OutEdgesRaw.ToList())
+                {
+                    IEdge edge = outgoing;
+                    if (edge == null)
+                        continue;
+
+                    IVertex newMeta = MappedSelfMetaVertex(edge.Meta, mapped);
+                    IVertex newTo = MappedSelfMetaVertex(edge.To, mapped);
+
+                    if (!object.ReferenceEquals(newMeta, edge.Meta) ||
+                        !object.ReferenceEquals(newTo, edge.To))
+                    {
+                        IEdge replaced = ReplaceOutgoingEdgePreservingIndex(edge, newMeta, newTo);
+                        if (replaced != null)
+                        {
+                            ReplaceRememberedTextualChildEdge(edge.From, edge, replaced);
+                            var recreated = new Dictionary<IEdge, IEdge> { { edge, replaced } };
+                            UpdateDeferredVertexLinkEdges(edge.From, recreated);
+                            edge = replaced;
+                        }
+                    }
+
+                    if (edge.To != null && !VertexOperations.IsLink_OldVersion(edge))
+                        pending.Push(edge.To);
+                }
+            }
+        }
+
+        bool IsVertexOwnedFromOutsideParseSubgraph(IVertex vertex)
+        {
+            if (vertex == null || vertex.InEdgesRaw == null || SubGraphPreProcessing == null)
+                return false;
+
+            foreach (IEdge inEdge in vertex.InEdgesRaw)
+            {
+                if (inEdge?.From == null || VertexOperations.IsLink_OldVersion(inEdge))
+                    continue;
+
+                if (!SubGraphPreProcessing.Contains(inEdge.From))
+                    return true;
+            }
+
+            return false;
+        }
+
+        IVertex MappedSelfMetaVertex(
+            IVertex vertex,
+            Dictionary<IVertex, IVertex> mapped)
+        {
+            if (vertex == null || ShouldLeaveSelfMetaVertexInPlace(vertex))
+                return vertex;
+
+            IVertex mappedVertex;
+            return mapped.TryGetValue(vertex, out mappedVertex) ? mappedVertex : vertex;
+        }
+
+        // Bootstrap includes System\Meta\Base and ZeroUML. Those vertices are
+        // shared with the rest of the platform, but a reparse of that same
+        // subgraph still has to replace them. Only $Empty and AlwaysPresent
+        // stay in place.
+        static bool ShouldLeaveSelfMetaVertexInPlace(IVertex vertex)
+        {
+            if (vertex == null)
+                return false;
+
+            if (object.ReferenceEquals(vertex, MinusZero.Instance.Empty))
+                return true;
+
+            return vertex.Store != null && vertex.Store.AlwaysPresent;
+        }
+
+        void MapOldVertexToNewVertex(
+            IVertex oldVertex,
+            IVertex newVertex,
+            Dictionary<IVertex, IVertex> mapped)
+        {
+            if (oldVertex == null || newVertex == null)
+                return;
+
+            if (ShouldLeaveSelfMetaVertexInPlace(oldVertex))
+                return;
+
+            if (mapped.ContainsKey(oldVertex))
+                return;
+
+            mapped.Add(oldVertex, newVertex);
+
+            List<IEdge> oldChildren = SelfMetaContainmentEdges(oldVertex);
+            List<IEdge> newChildren = SelfMetaContainmentEdges(newVertex);
+            bool[] used = new bool[newChildren.Count];
+
+            foreach (IEdge oldEdge in oldChildren)
+            {
+                for (int i = 0; i < newChildren.Count; i++)
+                {
+                    if (used[i] || !SelfMetaEdgesMatchByValue(oldEdge, newChildren[i]))
+                        continue;
+
+                    used[i] = true;
+                    MapOldVertexToNewVertex(
+                        oldEdge.To,
+                        newChildren[i].To,
+                        mapped);
+                    break;
+                }
+            }
+        }
+
+        List<IEdge> SelfMetaContainmentEdges(IVertex vertex)
+        {
+            var edges = new List<IEdge>();
+            if (vertex?.OutEdgesRaw == null)
+                return edges;
+
+            foreach (IEdge edge in vertex.OutEdgesRaw)
+            {
+                if (edge?.To == null || edge.To is ToVertexMock)
+                    continue;
+
+                if (object.ReferenceEquals(vertex, baseVertex) &&
+                    (GeneralUtil.CompareStrings(edge.Meta, "$ParseRoot") ||
+                     GeneralUtil.CompareStrings(edge.Meta, "$ParseArtefacts") ||
+                     GeneralUtil.CompareStrings(edge.To, "$ParseRoot") ||
+                     GeneralUtil.CompareStrings(edge.To, "$ParseArtefacts")))
+                    continue;
+
+                if (!VertexOperations.IsLink_OldVersion(edge))
+                    edges.Add(edge);
+            }
+
+            return edges;
+        }
+
+        static bool SelfMetaEdgesMatchByValue(IEdge left, IEdge right)
+        {
+            return left != null &&
+                right != null &&
+                GeneralUtil.CompareStrings(left.Meta, right.Meta) &&
+                GeneralUtil.CompareStrings(left.To, right.To);
+        }
+
+        static IEdge ReplaceOutgoingEdgePreservingIndex(
+            IEdge edge,
+            IVertex meta,
+            IVertex to)
+        {
+            if (edge == null || edge.From == null)
+                return null;
+
+            IVertex from = edge.From;
+            IList<IEdge> outEdges = from.OutEdgesRaw;
+            if (outEdges == null)
+                return null;
+
+            int index = OutgoingEdgeIndex(from, edge);
+            int countBeforeDelete = outEdges.Count;
+            from.DeleteEdge(edge);
+
+            if (outEdges.Count == countBeforeDelete)
+                return null;
+
+            IEdge replaced = from.AddEdge(meta, to);
+            int lastIndex = outEdges.Count - 1;
+
+            if (index >= 0 &&
+                index < lastIndex &&
+                outEdges is ExtandableList<IEdge> extensibleOutEdges)
+                extensibleOutEdges.MoveItemWithoutCallbacks(lastIndex, index);
+
+            return replaced;
+        }
+
         // One hop only. Walking onward through $EdgeTarget or $Is would pull in the library.
         static HashSet<IVertex> CollectOneHopLinkTargets(IEnumerable<IVertex> subgraphVertices)
         {
@@ -4528,6 +4893,28 @@ namespace m0.ZeroCode
             return sharedVertices;
         }
 
+        // Bootstrap metas such as Base.Vertex.$EdgeTarget are shared with the rest
+        // of the platform, but a reparse of Base replaces them. External edges
+        // must then move to the newly parsed equivalents.
+        bool ShouldLeaveSharedVertexInPlaceDuringReparse(
+            IVertex vertex,
+            HashSet<IVertex> sharedVertices)
+        {
+            if (vertex == null)
+                return false;
+
+            if (object.ReferenceEquals(vertex, MinusZero.Instance.Empty))
+                return true;
+
+            if (vertex.Store != null && vertex.Store.AlwaysPresent)
+                return true;
+
+            if (!IsSharedVertexLeftInPlace(vertex, sharedVertices))
+                return false;
+
+            return SubGraphPreProcessing == null || !SubGraphPreProcessing.Contains(vertex);
+        }
+
         static bool IsSharedVertexLeftInPlace(
             IVertex vertex,
             HashSet<IVertex> sharedVertices)
@@ -4583,7 +4970,7 @@ namespace m0.ZeroCode
                 if (foundInParsed == null || foundInParsed.To == e.To)
                     continue;
 
-                if (IsSharedVertexLeftInPlace(e.To, sharedVertices))
+                if (ShouldLeaveSharedVertexInPlaceDuringReparse(e.To, sharedVertices))
                     continue;
 
                 MoveInEdgesComingFromOutsideOfSubGraphToParseVertex_forOneVertex(e.To, foundInParsed.To);
@@ -4879,8 +5266,11 @@ namespace m0.ZeroCode
                     toDelete.Add(GraphUtil.GetSubGraphAsEdgesWithoutLinksAsList(e));
             
             foreach(List<IEdge> edgesList in toDelete)
-                foreach(IEdge e in edgesList)                    
-                    e.From.DeleteEdge(e);
+                foreach(IEdge e in edgesList)
+                    if (e?.From != null &&
+                        (object.ReferenceEquals(e.From, baseVertex) ||
+                         !IsVertexOwnedFromOutsideParseSubgraph(e.From)))
+                        e.From.DeleteEdge(e);
         }
 
         void MoveAllParseRootEdgesToBaseVertex()
@@ -5088,6 +5478,8 @@ namespace m0.ZeroCode
                 ProcessToVertexMocksToLinks();
                 ResolveDeferredVertexLinks();
                 RestoreOutgoingEdgesToTextualOrder();
+                RetargetSelfMetaLinksInNewGraph();
+                LogZeroTypesReparseDiagnostics("original-after-retarget", errorList);
 
                 MoveInEdgesComingFromOutsideOfSubGraphToParseRoot();
 
@@ -5096,6 +5488,8 @@ namespace m0.ZeroCode
                 DeleteAllEdgesFromBaseVertex();
 
                 MoveAllParseRootEdgesToBaseVertex();
+                InvalidateLanguageDictionariesAfterReparse();
+                LogZeroTypesReparseDiagnostics("original-after-replace", errorList);
             }
             else
             {
@@ -5103,6 +5497,7 @@ namespace m0.ZeroCode
 
                 IVertex ParseArtefacts = GraphUtil.GetQueryOutFirst(Base, null, "$ParseArtefacts");
                 baseVertex.AddEdge(ParseArtefacts, errorList);
+                LogZeroTypesReparseDiagnostics("original-parse-errors", errorList);
             }
 
             return errorList;

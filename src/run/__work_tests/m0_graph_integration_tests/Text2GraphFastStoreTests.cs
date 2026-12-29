@@ -81,6 +81,7 @@ public sealed class Text2GraphFastStoreTests
     {
         private readonly IEdge? added;
         private readonly IEdge? binding;
+        private readonly IEdge? quickBinding;
         private readonly IEdge? direct;
         internal IVertex? Database { get; }
         internal bool Available => Database != null;
@@ -100,6 +101,9 @@ public sealed class Text2GraphFastStoreTests
                 structure.AddVertex(runtime.Empty, "Database").AddVertex(runtime.Empty, "Model");
                 var dictionaries = DictionariesForText2GraphProcessingFast.Get(runtime.DefaultFormalTextLanguage);
                 binding = dictionaries.importMetaList.AddEdge(structure, structure);
+                var quick = runtime.TempStore.Root.AddVertex(runtime.Empty, "Quick");
+                quick.AddEdge(runtime.Empty, structure);
+                quickBinding = dictionaries.importMetaList.AddEdge(quick, quick);
                 var types = structure.AddVertex(runtime.Empty, "TestTypes");
                 types.AddVertex(runtime.Empty, "Automata").AddVertex(runtime.Empty, "State")
                     .AddVertex(runtime.Empty, "Transition");
@@ -111,6 +115,7 @@ public sealed class Text2GraphFastStoreTests
         public void Dispose()
         {
             if (direct != null) direct.From.DeleteEdge(direct);
+            if (quickBinding != null) quickBinding.From.DeleteEdge(quickBinding);
             if (binding != null) binding.From.DeleteEdge(binding);
             if (added != null) added.From.DeleteEdge(added);
         }

@@ -17,6 +17,12 @@ namespace m0.ZeroCode.Helpers
             lock (languages)
                 return languages.GetValue(language, static key => new FormalTextLanguageDictionariesFast(key));
         }
+
+        internal static void Evict(IVertex language)
+        {
+            lock (languages)
+                languages.Remove(language);
+        }
     }
 
     // Use the common punctuation and import contract without building the parser and UI indexes.

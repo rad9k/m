@@ -397,6 +397,198 @@ namespace m0.ZeroCode
             return vertex.Store != null && vertex.Store.AlwaysPresent;
         }
 
+        // Bootstrap metas such as Base.Vertex.$EdgeTarget are shared with the rest
+        // of the platform, but a reparse of Base replaces them. External edges
+        // must then move to the newly parsed equivalents.
+        bool ShouldLeaveSharedVertexInPlaceDuringReparse(
+            IVertex vertex,
+            HashSet<IVertex> sharedVertices)
+        {
+            if (vertex == null)
+                return false;
+
+            if (object.ReferenceEquals(vertex, MinusZero.Instance.Empty))
+                return true;
+
+            if (vertex.Store != null && vertex.Store.AlwaysPresent)
+                return true;
+
+            if (!IsSharedVertexLeftInPlace(vertex, sharedVertices))
+                return false;
+
+            return SubGraphPreProcessing == null || !SubGraphPreProcessing.Contains(vertex);
+        }
+
+        // Reparse keeps the old subgraph attached until replacement. Imports then
+        // bind metas such as $EdgeTarget to those old vertices. Map them onto the
+        // newly parsed equivalents before the old subgraph is deleted.
+        void RetargetSelfMetaLinksInNewGraph()
+        {
+            if (SubGraphPreProcessing == null || SubGraphPreProcessing.Count <= 1 || parseRoot == null)
+                return;
+
+            IEdge fileRootEdge = parseRoot.FirstOrDefault();
+            if (fileRootEdge?.To == null)
+                return;
+
+            var mapped = new Dictionary<IVertex, IVertex>(ReferenceEqualityComparer.Instance);
+            MapOldVertexToNewVertex(baseVertex, fileRootEdge.To, mapped);
+
+            if (mapped.Count == 0)
+                return;
+
+            var pending = new Stack<IVertex>();
+            var seen = new HashSet<IVertex>(ReferenceEqualityComparer.Instance);
+            pending.Push(parseRoot);
+
+            while (pending.Count > 0)
+            {
+                IVertex current = pending.Pop();
+                if (current == null || !seen.Add(current) || current.OutEdgesRaw == null)
+                    continue;
+
+                foreach (IEdge outgoing in current.OutEdgesRaw.ToList())
+                {
+                    IEdge edge = outgoing;
+                    if (edge == null)
+                        continue;
+
+                    IVertex newMeta = MappedSelfMetaVertex(edge.Meta, mapped);
+                    IVertex newTo = MappedSelfMetaVertex(edge.To, mapped);
+
+                    if (!object.ReferenceEquals(newMeta, edge.Meta) ||
+                        !object.ReferenceEquals(newTo, edge.To))
+                    {
+                        IEdge replaced = ReplaceOutgoingEdgePreservingIndex(edge, newMeta, newTo);
+                        if (replaced != null)
+                        {
+                            ReplaceRememberedTextualChildEdge(edge.From, edge, replaced);
+                            var recreated = new Dictionary<IEdge, IEdge> { { edge, replaced } };
+                            UpdateDeferredVertexLinkEdges(edge.From, recreated);
+                            edge = replaced;
+                        }
+                    }
+
+                    if (edge.To != null && !VertexOperations.IsLink_OldVersion(edge))
+                        pending.Push(edge.To);
+                }
+            }
+
+        }
+
+        bool IsVertexOwnedFromOutsideParseSubgraph(IVertex vertex)
+        {
+            if (vertex == null || vertex.InEdgesRaw == null || SubGraphPreProcessing == null)
+                return false;
+
+            foreach (IEdge inEdge in vertex.InEdgesRaw)
+            {
+                if (inEdge?.From == null || VertexOperations.IsLink_OldVersion(inEdge))
+                    continue;
+
+                if (!SubGraphPreProcessing.Contains(inEdge.From))
+                    return true;
+            }
+
+            return false;
+        }
+
+        IVertex MappedSelfMetaVertex(
+            IVertex vertex,
+            Dictionary<IVertex, IVertex> mapped)
+        {
+            if (vertex == null || ShouldLeaveSelfMetaVertexInPlace(vertex))
+                return vertex;
+
+            IVertex mappedVertex;
+            return mapped.TryGetValue(vertex, out mappedVertex) ? mappedVertex : vertex;
+        }
+
+        // Bootstrap includes System\Meta\Base and ZeroUML. Those vertices are
+        // shared with the rest of the platform, but a reparse of that same
+        // subgraph still has to replace them. Only $Empty and AlwaysPresent
+        // stay in place.
+        static bool ShouldLeaveSelfMetaVertexInPlace(IVertex vertex)
+        {
+            if (vertex == null)
+                return false;
+
+            if (object.ReferenceEquals(vertex, MinusZero.Instance.Empty))
+                return true;
+
+            return vertex.Store != null && vertex.Store.AlwaysPresent;
+        }
+
+        void MapOldVertexToNewVertex(
+            IVertex oldVertex,
+            IVertex newVertex,
+            Dictionary<IVertex, IVertex> mapped)
+        {
+            if (oldVertex == null || newVertex == null)
+                return;
+
+            if (ShouldLeaveSelfMetaVertexInPlace(oldVertex))
+                return;
+
+            if (mapped.ContainsKey(oldVertex))
+                return;
+
+            mapped.Add(oldVertex, newVertex);
+
+            List<IEdge> oldChildren = SelfMetaContainmentEdges(oldVertex);
+            List<IEdge> newChildren = SelfMetaContainmentEdges(newVertex);
+            bool[] used = new bool[newChildren.Count];
+
+            foreach (IEdge oldEdge in oldChildren)
+            {
+                for (int i = 0; i < newChildren.Count; i++)
+                {
+                    if (used[i] || !SelfMetaEdgesMatchByValue(oldEdge, newChildren[i]))
+                        continue;
+
+                    used[i] = true;
+                    MapOldVertexToNewVertex(
+                        oldEdge.To,
+                        newChildren[i].To,
+                        mapped);
+                    break;
+                }
+            }
+        }
+
+        List<IEdge> SelfMetaContainmentEdges(IVertex vertex)
+        {
+            var edges = new List<IEdge>();
+            if (vertex?.OutEdgesRaw == null)
+                return edges;
+
+            foreach (IEdge edge in vertex.OutEdgesRaw)
+            {
+                if (edge?.To == null || edge.To is ToVertexMock)
+                    continue;
+
+                if (object.ReferenceEquals(vertex, baseVertex) &&
+                    (GeneralUtil.CompareStrings(edge.Meta, "$ParseRoot") ||
+                     GeneralUtil.CompareStrings(edge.Meta, "$ParseArtefacts") ||
+                     GeneralUtil.CompareStrings(edge.To, "$ParseRoot") ||
+                     GeneralUtil.CompareStrings(edge.To, "$ParseArtefacts")))
+                    continue;
+
+                if (!VertexOperations.IsLink_OldVersion(edge))
+                    edges.Add(edge);
+            }
+
+            return edges;
+        }
+
+        static bool SelfMetaEdgesMatchByValue(IEdge left, IEdge right)
+        {
+            return left != null &&
+                right != null &&
+                GeneralUtil.CompareStrings(left.Meta, right.Meta) &&
+                GeneralUtil.CompareStrings(left.To, right.To);
+        }
+
         void MoveInEdgesComingFromOutsideOfSubGraphToParseRoot()
         {
             // A fresh destination has only the temporary $ParseRoot. No old
@@ -444,7 +636,7 @@ namespace m0.ZeroCode
                 if (foundInParsed == null || foundInParsed.To == e.To)
                     continue;
 
-                if (IsSharedVertexLeftInPlace(e.To, sharedVertices))
+                if (ShouldLeaveSharedVertexInPlaceDuringReparse(e.To, sharedVertices))
                     continue;
 
                 MoveInEdgesComingFromOutsideOfSubGraphToParseVertex_forOneVertex(e.To, foundInParsed.To);
@@ -754,7 +946,10 @@ namespace m0.ZeroCode
 
             foreach (List<IEdge> edgesList in toDelete)
                 foreach (IEdge e in edgesList)
-                    e.From.DeleteEdge(e);
+                    if (e?.From != null &&
+                        (object.ReferenceEquals(e.From, baseVertex) ||
+                         !IsVertexOwnedFromOutsideParseSubgraph(e.From)))
+                        e.From.DeleteEdge(e);
         }
 
         void MoveAllParseRootEdgesToBaseVertex()

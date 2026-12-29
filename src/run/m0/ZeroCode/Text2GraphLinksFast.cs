@@ -1289,8 +1289,9 @@ namespace m0.ZeroCode
             }
             if (resolution == ImportScope.Resolution.Found)
                 return importedVertex;
-            if (resolution == ImportScope.Resolution.Ambiguous)
-                return MinusZero.Instance.Empty;
+            // Ambiguous default imports can appear after a meta reparse, when the
+            // live package and a detached previous copy both answer the same name.
+            // Keep looking in the graph currently being parsed before giving up.
 
             // Colon and <<"n">> links are walked edge by edge. One $ParseRoot
             // query string drops a second colon segment such as User:\Address:.

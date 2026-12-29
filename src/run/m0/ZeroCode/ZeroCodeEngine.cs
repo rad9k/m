@@ -106,5 +106,13 @@ namespace m0.ZeroCode
             ZeroCodeExecuter_Instance = new ZeroCodeExecuter();
             ZeroCodeGraph2StringProcessing_Instance = new Graph2TextProcessingFast(MinusZero.Instance.DefaultFormalTextLanguage);
         }
+
+        internal static void InvalidateGenerators()
+        {
+            ZeroCodeGraph2StringProcessing_InstanceDictionary.Clear();
+            if (MinusZero.Instance.DefaultFormalTextLanguage != null)
+                ZeroCodeGraph2StringProcessing_Instance =
+                    new Graph2TextProcessingFast(MinusZero.Instance.DefaultFormalTextLanguage);
+        }
     }
 }

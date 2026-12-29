@@ -14,6 +14,12 @@ namespace m0.ZeroCode.Helpers
     {
         static Dictionary<IVertex, FormalTextLanguageDictinaries> dict = new Dictionary<IVertex, FormalTextLanguageDictinaries>();        
         
+        static public void Evict(IVertex formalTextLanguage)
+        {
+            if (formalTextLanguage != null)
+                dict.Remove(formalTextLanguage);
+        }
+
         static public FormalTextLanguageDictinaries Get(IVertex formalTextLanguage)
         {
             if (dict.ContainsKey(formalTextLanguage))
