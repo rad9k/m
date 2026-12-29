@@ -4230,11 +4230,7 @@ namespace m0
                 "GetOutEdges");
 
             LegacySystem.Graph.EasyVertex.Get(smz, false, @"ExecutionFlow\VertexEval\GetOutEdges").AddEdge(
-                Is, LegacySystem.Graph.EasyVertex.Get(smuml, false, @"Class\Method"));
-
-            LegacySystem.Graph.EasyVertex.Get(smz, false, @"ExecutionFlow\VertexEval\GetOutEdges").AddVertex(
-                LegacySystem.Graph.EasyVertex.Get(smuml, false, @"Class\Method\Output"),
-                "");
+                Is, LegacySystem.Graph.EasyVertex.Get(smuml, false, @"Class\Method"));            
 
             LegacySystem.Graph.EasyVertex.Get(smz, false, @"ExecutionFlow\VertexEval\GetOutEdges").AddEdge(
               LegacySystem.Graph.EasyVertex.Get(smuml, false, @"Class\Method\Output"), LegacySystem.Graph.EasyVertex.Get(smz, false, @"VertexType"));

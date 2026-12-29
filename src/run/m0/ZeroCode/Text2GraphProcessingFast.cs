@@ -179,7 +179,6 @@ namespace m0.ZeroCode
                 RestoreOutgoingEdgesToTextualOrder();
                 if (Metrics != null) Metrics.Mark(ref phase, ref Metrics.OrderTicks);
                 RetargetSelfMetaLinksInNewGraph();
-                LogZeroTypesReparseDiagnostics("fast-after-retarget", errorList);
 
                 MoveInEdgesComingFromOutsideOfSubGraphToParseRoot();
 
@@ -189,14 +188,12 @@ namespace m0.ZeroCode
 
                 MoveAllParseRootEdgesToBaseVertex();
                 InvalidateLanguageDictionariesAfterReparse();
-                LogZeroTypesReparseDiagnostics("fast-after-replace", errorList);
                 if (Metrics != null) Metrics.Mark(ref phase, ref Metrics.ReplaceTicks);
             }
             else
             {
                 IVertex ParseArtefacts = GraphUtil.GetQueryOutFirst(Base, null, "$ParseArtefacts");
                 baseVertex.AddEdge(ParseArtefacts, errorList);
-                LogZeroTypesReparseDiagnostics("fast-parse-errors", errorList);
             }
 
             return errorList;
@@ -282,112 +279,6 @@ namespace m0.ZeroCode
                 expandedLocalRoots = null;
                 SubGraphPreProcessing = null;
                 oldLinkTargetVertices = newParsedGraphVertices = null;
-            }
-        }
-
-        void LogZeroTypesReparseDiagnostics(string stage, IVertex errors)
-        {
-            if (baseVertex == null || !GeneralUtil.CompareStrings(baseVertex, "ZeroTypes"))
-                return;
-
-            int errorCount = 0;
-            if (errors?.OutEdgesRaw != null)
-                errorCount = errors.OutEdgesRaw.Count;
-
-            IVertex liveString = GraphUtil.GetQueryOutFirst(baseVertex, null, "String");
-            IVertex liveVertexType = GraphUtil.GetQueryOutFirst(baseVertex, null, "VertexType");
-            IVertex liveEdge = GraphUtil.GetQueryOutFirst(baseVertex, null, "Edge");
-            IVertex liveFrom = GraphUtil.GetQueryOutFirst(liveEdge, null, "From");
-            IVertex liveException = GraphUtil.GetQueryOutFirst(baseVertex, null, "Exception");
-            IVertex getOutEdges = GraphUtil.GetQueryOutFirst(
-                GraphUtil.GetQueryOutFirst(
-                    GraphUtil.GetQueryOutFirst(baseVertex, null, "ExecutionFlow"),
-                    null,
-                    "VertexEval"),
-                null,
-                "GetOutEdges");
-            IVertex output = GraphUtil.GetQueryOutFirst(getOutEdges, "Output", null);
-            IVertex outputTarget = GraphUtil.GetQueryOutFirst(output, "$VertexTarget", null);
-            if (outputTarget == null)
-                outputTarget = GraphUtil.GetQueryOutFirst(output, "$EdgeTarget", null);
-
-            HashSet<IVertex> reachable = new HashSet<IVertex>(
-                GraphUtil.GetSubGraphWithoutLinksAsList(MinusZero.Instance.Root),
-                ReferenceEqualityComparer.Instance);
-
-            int dangling = 0;
-            foreach (IVertex vertex in GraphUtil.GetSubGraphWithoutLinksAsList(baseVertex))
-            {
-                if (vertex?.OutEdgesRaw == null)
-                    continue;
-                foreach (IEdge edge in vertex.OutEdgesRaw)
-                {
-                    if (edge?.Meta != null &&
-                        edge.Meta != MinusZero.Instance.Empty &&
-                        !reachable.Contains(edge.Meta))
-                        dangling++;
-                    if (edge?.To != null &&
-                        edge.To != MinusZero.Instance.Empty &&
-                        !reachable.Contains(edge.To))
-                        dangling++;
-                }
-            }
-
-            IVertex language = dict?.FormalTextLanguageVertex;
-            IVertex defaultImports = GraphUtil.GetQueryOutFirst(language, "DefaultImports", null);
-            bool importZeroTypesLive = false;
-            bool importExecutionFlowLive = false;
-            if (defaultImports?.OutEdgesRaw != null)
-            {
-                foreach (IEdge importEdge in defaultImports.OutEdgesRaw)
-                {
-                    if (importEdge?.To == null)
-                        continue;
-                    if (GeneralUtil.CompareStrings(importEdge.To, "ZeroTypes"))
-                        importZeroTypesLive = ReferenceEquals(importEdge.To, baseVertex);
-                    if (GeneralUtil.CompareStrings(importEdge.To, "ExecutionFlow"))
-                        importExecutionFlowLive = reachable.Contains(importEdge.To);
-                }
-            }
-
-            bool fromInSubgraph = liveFrom != null &&
-                SubGraphPreProcessing != null &&
-                SubGraphPreProcessing.Contains(liveFrom);
-
-            MinusZero.Instance.Log(
-                1,
-                "ZeroTypesReparse",
-                stage +
-                " errors=" + errorCount +
-                " subgraph=" + (SubGraphPreProcessing == null ? 0 : SubGraphPreProcessing.Count) +
-                " fromInSubgraph=" + fromInSubgraph +
-                " stringLive=" + (liveString != null && reachable.Contains(liveString)) +
-                " vertexTypeLive=" + (liveVertexType != null && reachable.Contains(liveVertexType)) +
-                " edgeFromLive=" + (liveFrom != null && reachable.Contains(liveFrom)) +
-                " exceptionLive=" + (liveException != null && reachable.Contains(liveException)) +
-                " outputTarget=" + GraphUtil.GetStringValue(outputTarget) +
-                " outputTargetLive=" + (outputTarget != null && reachable.Contains(outputTarget)) +
-                " importZeroTypesLive=" + importZeroTypesLive +
-                " importExecutionFlowLive=" + importExecutionFlowLive +
-                " dangling=" + dangling +
-                " cachedFromSame=" + ReferenceEquals(m0.ZeroTypes.Edge.From_meta, liveFrom));
-
-            if (errors?.OutEdgesRaw != null)
-            {
-                int logged = 0;
-                foreach (IEdge errorEdge in errors.OutEdgesRaw)
-                {
-                    if (logged >= 8)
-                        break;
-                    IVertex what = GraphUtil.GetQueryOutFirst(errorEdge.To, "What", null);
-                    IVertex where = GraphUtil.GetQueryOutFirst(errorEdge.To, "Where", null);
-                    MinusZero.Instance.Log(
-                        1,
-                        "ZeroTypesReparse",
-                        stage + " error where=" + GraphUtil.GetStringValue(where) +
-                        " what=" + GraphUtil.GetStringValue(what));
-                    logged++;
-                }
             }
         }
 
