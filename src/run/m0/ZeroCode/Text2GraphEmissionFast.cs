@@ -191,18 +191,11 @@ namespace m0.ZeroCode
             var matches = TryIfIsKeywordLine(s);
             if (s.currentLineInfo.InvalidLiteral) return SyntaxError(s, lineOwner);
             if (matches != null)
-            {
-                var chosen = matches[0];
-                if (chosen.matchedOnPositionInText < s.currentLineInfo.lineEnd &&
-                    GraphUtil.ExistQueryOut(chosen.keywordVertex, "$$EmptyKeyword", null) &&
-                    TryLegacyStoreDeclaration(s, lineOwner, out var shorthand))
-                    return shorthand;
-                return AddKeywordVertex(s, lineOwner, chosen);
-            }
+                return AddKeywordVertex(s, lineOwner, matches[0]);
             if (!line.StartsWith(dict.CodeGraphVertexPrefix, StringComparison.Ordinal) ||
                 !line.EndsWith(dict.CodeGraphVertexSuffix, StringComparison.Ordinal) ||
                 line.Length < dict.CodeGraphVertexPrefix.Length + dict.CodeGraphVertexSuffix.Length)
-                return TryLegacyStoreDeclaration(s, lineOwner, out var target) ? target : SyntaxError(s, lineOwner);
+                return SyntaxError(s, lineOwner);
 
             string body = line[dict.CodeGraphVertexPrefix.Length..^dict.CodeGraphVertexSuffix.Length].Trim();
             int split = FindMetaSeparator(body);
@@ -227,85 +220,6 @@ namespace m0.ZeroCode
         {
             AddError(stack.lineNo, "SYNTAX ERROR");
             return AddVertex(stack, parent, null, "SYNTAX ERROR");
-        }
-
-        // Older ZeroCode stores can contain these declarations even when the
-        // installed grammar has no shorthand. A real language match always wins.
-        private bool TryLegacyStoreDeclaration(ParsingStack stack, IVertex parent, out IVertex target)
-        {
-            target = null;
-            if (baseVertex.Store is not m0.Store.Text.TextStore ||
-                !ReferenceEquals(dict.FormalTextLanguageVertex, MinusZero.Instance.DefaultFormalTextLanguage))
-                return false;
-            string line = stack.currentLineNoTabs;
-            int split = line.IndexOf(' ');
-            if (split <= 0) return false;
-            string keyword = line[..split];
-            string value = line[(split + 1)..].TrimStart();
-            if (value.Length < 2) return false;
-            if (keyword == "enum" && value[0] == dict.NewVertexPrefix)
-                return TryStoreEnum(stack, parent, value, out target);
-            if (keyword is "automata" or "state" && value[0] == dict.NewVertexPrefix &&
-                LiteralEnd(value, 0, value.Length) == value.Length)
-            {
-                string type = keyword == "automata" ? "Automata" : @"Automata\State";
-                target = AddVertex(stack, parent, CreateLink(type, parent), ZeroCodeCommon.stringFromNewVertexString(dict, value));
-                AddEdge(stack, target, CreateLink("$Is", target), CreateLink(type, target));
-                return true;
-            }
-            string meta = keyword switch
-            {
-                "inherits" => "$Inherits",
-                "state" => "State",
-                "transition" => @"Automata\State\Transition",
-                _ => null
-            };
-            if (meta == null) return false;
-            if (value[0] != dict.CodeGraphLinkPrefix ||
-                value[1] == dict.CodeGraphLinkPrefix) return false;
-            bool quoted = false;
-            for (int i = 1; i < value.Length; i++)
-            {
-                if (!quoted && char.IsWhiteSpace(value[i])) return false;
-                if (!quoted && value[i] == dict.EscapedSequencePrefix) quoted = true;
-                else if (quoted && value[i] == dict.EscapedSequenceSuffix && value[i - 1] != dict.EscapeCharacter)
-                    quoted = false;
-            }
-            if (quoted) return false;
-            var link = ZeroCodeCommon.stringFromLinkString(dict, value, false);
-            target = AddEdge(stack, parent, CreateLink(meta, parent), CreateLink(link, parent)).To;
-            return true;
-        }
-
-        private bool TryStoreEnum(ParsingStack stack, IVertex parent, string value, out IVertex target)
-        {
-            target = null;
-            int nameEnd = LiteralEnd(value, 0, value.Length);
-            if (nameEnd < 0) return false;
-            var items = value[nameEnd..].TrimStart();
-            if (items.Length < 2 || !((items[0] == '{' && items[^1] == '}') ||
-                (items[0] == '(' && items[^1] == ')'))) return false;
-
-            var values = new List<string>();
-            int pos = 1;
-            while (pos < items.Length - 1)
-            {
-                while (char.IsWhiteSpace(items[pos])) pos++;
-                if (items[pos] != dict.NewVertexPrefix) return false;
-                int end = LiteralEnd(items, pos, items.Length - 1);
-                if (end < 0) return false;
-                values.Add(ZeroCodeCommon.stringFromNewVertexString(dict, items[pos..end]));
-                pos = end;
-                while (char.IsWhiteSpace(items[pos])) pos++;
-                if (pos != items.Length - 1 && (items[pos++] != ',' || pos == items.Length - 1))
-                    return false;
-            }
-            target = AddVertex(stack, parent, CreateLink("Enum", parent),
-                ZeroCodeCommon.stringFromNewVertexString(dict, value[..nameEnd]));
-            foreach (string item in values)
-                AddVertex(stack, target, CreateLink("EnumValue", target), item);
-            AddEdge(stack, target, CreateLink("$Inherits", target), CreateLink("EnumBase", target));
-            return true;
         }
 
         private void ProcessTextPart(IVertex owner, int begLine, int endLine)

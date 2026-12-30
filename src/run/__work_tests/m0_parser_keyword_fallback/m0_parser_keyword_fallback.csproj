@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\m0\m0.csproj" />
+    <ProjectReference Include="..\m0_graph_test_support\m0_graph_test_support.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\m0_desktop\bin\Debug\net10.0-windows7.0\*.m0j">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

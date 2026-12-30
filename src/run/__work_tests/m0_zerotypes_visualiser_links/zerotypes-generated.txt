@@ -1,0 +1,525 @@
+"ZeroTypes"
+	<@AtomType :: "String">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\String>
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\StringView>
+	<@AtomType :: "Integer">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Integer>
+	<@AtomType :: "Decimal">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Decimal>
+	<@AtomType :: "Float">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Float>
+	<@AtomType :: "Boolean">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Boolean>
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\Boolean>
+	<@Type :: "VertexType">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\Type>
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\Vertex>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Vertex>
+	class "Edge"
+		<@$DndAlwaysCopy :: "">
+		association "From" @VertexType "0":"1"
+		association "Meta" @VertexType "1":"1"
+		association "To" @VertexType "1":"1"
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\Edge>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Edge>
+	class "DateTime"
+		<@$DndAlwaysCopy :: "">
+		attribute "Year" @Integer "1":"1"
+		attribute "Month" @Integer "1":"1"
+		attribute "Day" @Integer "1":"1"
+		attribute "Hour" @Integer "1":"1"
+		attribute "Minute" @Integer "1":"1"
+		attribute "Second" @Integer "1":"1"
+		attribute "Millisecond" @Integer "1":"1"
+		method "DateTime" (@Integer "year", @Integer "month", @Integer "day", @Integer "hour", @Integer "minute", @Integer "second", @Integer "milisecond")
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.ZeroTypes.DateTime, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "DateTime_constructor">
+		method "IsLaterThan" @Boolean(@DateTime "dateTime")
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.ZeroTypes.DateTime, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "IsLaterThan">
+		method "IsEarlierThan" @Boolean(@DateTime "dateTime")
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.ZeroTypes.DateTime, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "IsEarlierThan">
+		method "IsEqual" @Boolean(@DateTime "dateTime")
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.ZeroTypes.DateTime, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "IsEqual">
+		method "Add" @Boolean(@TimeSpan "timeSpan")
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.ZeroTypes.DateTime, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "Add">
+		method "Subtract" @Boolean(@TimeSpan "timeSpan")
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.ZeroTypes.DateTime, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "Subtract">
+	class "TimeSpan"
+		<@$DndAlwaysCopy :: "">
+		attribute "Year" @Integer "1":"1"
+		attribute "Month" @Integer "1":"1"
+		attribute "Day" @Integer "1":"1"
+		attribute "Hour" @Integer "1":"1"
+		attribute "Minute" @Integer "1":"1"
+		attribute "Second" @Integer "1":"1"
+		attribute "Millisecond" @Integer "1":"1"
+		method "TimeSpan" (@Integer "year", @Integer "month", @Integer "day", @Integer "hour", @Integer "minute", @Integer "second", @Integer "milisecond")
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.ZeroTypes.TimeSpan, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "TimeSpan_constructor">
+	class "FormalTextLanguage"
+		<@MetaEdge :: "FormalTextLanguageView">
+		aggregation "DefaultImports" @VertexType "0":"1"
+		aggregation "Keywords" @VertexType "0":"1"
+		attribute "CRLFoperator" @VertexType "1":"1"
+		attribute "MetaSeparator" @VertexType "1":"1"
+		attribute "CodeGraphVertexPrefix" @VertexType "1":"1"
+		attribute "CodeGraphVertexSuffix" @VertexType "1":"1"
+		attribute "LineContinuationPrefix" @VertexType "1":"1"
+		attribute "CodeGraphLinkPrefix" @VertexType "1":"1"
+		attribute "CodeGraphLinkKeywordPrefix" @VertexType "1":"1"
+		attribute "NewVertexPrefix" @VertexType "1":"1"
+		attribute "NewVertexSuffix" @VertexType "1":"1"
+		attribute "EscapedSequencePrefix" @VertexType "1":"1"
+		attribute "EscapedSequenceSuffix" @VertexType "1":"1"
+		attribute "EscapeCharacter" @VertexType "1":"1"
+		attribute "SetIndexPrefix" @VertexType "1":"1"
+		attribute "SetIndexPostfix" @VertexType "1":"1"
+		attribute "QuerySlash" @VertexType "1":"1"
+		attribute "NextAtomEdge" @VertexType "1":"1"
+		attribute "CodeViewTimeLinkKeywordPart" @VertexType "0":"-1"
+		attribute "ViewToken" @TextToken "0":"-1"
+	enum "EnumBase" {}
+	class "HasBaseEdge"
+		attribute "BaseEdge" @Edge "1":"1"
+			<@$Section :: "Base">
+	class "HasSelectedEdges"
+		attribute "SelectedEdges" @VertexType "1":"1"
+			default ""
+			<@$Section :: @HasBaseEdge\BaseEdge\Base>
+		attribute "ShowSelectedEdgesBaseEdge" @Boolean "1":"1"
+			default "False"
+			<@$Section :: @HasBaseEdge\BaseEdge\Base>
+	class "HasFilter"
+		attribute "FilterQuery" @String "0":"1"
+	class "HasExecutableVertex"
+		attribute "ExecutableVertex" @VertexType "1":"1"
+	class "Exception"
+		<@$DndAlwaysCopy :: "">
+		attribute "CodeEdge" @Edge "0":"1"
+		attribute "DataEdge" @Edge "0":"-1"
+		<@Attribute :: "Where">
+			<@$MinCardinality :: "0">
+			<@$MaxCardinality :: "1">
+			<@$Is :: @Quick\Class\Attribute>
+			<@$IsAggregation :: @$Empty>
+		attribute "Type" @ExceptionLevelEnum "0":"1"
+		attribute "What" @String "1":"1"
+	class "FormalTextLanguageProcessing"
+		attribute "ParserHandler" @$Empty "0":"1"
+		attribute "GeneratorHandler" @$Empty "0":"1"
+		aggregation "LanguageParameterFirst" @VertexType "0":"1"
+		aggregation "LanguageParameterSecond" @VertexType "0":"1"
+	class "TextToken"
+		attribute "IsBold" @Boolean
+		attribute "IsItalic" @Boolean
+		attribute "Color" @UX\Color "0":"1"
+	enum "ExceptionLevelEnum" {"Trace", "Debug", "Info", "Warning", "Error", "Fatal"}
+		inherits @EnumBase
+	enum "CodeRepresentationEnum" {"EdgeOneLine", "LinearizedManyLines", "ManyLinesExcludingParent", "VertexAndManyLines", "EdgeAndManyLines"}
+		inherits @EnumBase
+	"UX"
+		class "Color"
+			attribute "Red" @Integer "1":"1" <<"0":"255">>
+				default "0"
+			attribute "Green" @Integer "1":"1" <<"0":"255">>
+				default "0"
+			attribute "Blue" @Integer "1":"1" <<"0":"255">>
+				default "0"
+			attribute "Opacity" @Integer "0":"1" <<"0":"255">>
+		class "HasColor"
+			attribute "Color" @UX\Color "0":"1"
+		class "Item"
+			aggregation "Item" @UX\Item "0":"-1"
+				<@$Section :: "Content">
+			aggregation "VolatileItem" @UX\Item "0":"-1"
+				<@$Section :: @UX\Item\Item\Content>
+			inherits @HasBaseEdge
+		class "UXItem"
+			attribute "Scale" @Integer "1":"1" <<"0":"200">>
+				<@System\Meta\Presentation\$DisplayLarger :: "">
+				default "100"
+				<@$Section :: "View">
+			attribute "DesignMode" @Boolean "0":"1"
+				<@$Section :: @HasBaseEdge\BaseEdge\Base>
+			attribute "Size" @UX\Size "0":"1"
+				<@$Section :: @UX\UXItem\Scale\View>
+			attribute "Position" @UX\Position "0":"1"
+				<@$Section :: "Layout">
+				<@$Group :: "Extra">
+			attribute "Layout" @UX\LayoutTypeEnum "0":"1"
+				<@$Section :: @UX\UXItem\Position\Layout>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "BackgroundColor" @UX\Color "0":"1"
+				<@$Section :: "Style">
+			attribute "ForegroundColor" @UX\Color "0":"1"
+				<@$Section :: @UX\UXItem\BackgroundColor\Style>
+			attribute "BorderColor" @UX\Color "0":"1"
+				<@$Section :: @UX\UXItem\BackgroundColor\Style>
+			attribute "BorderSize" @Float "0":"1" <<"0":"10">>
+				<@$Section :: @UX\UXItem\BackgroundColor\Style>
+			attribute "Gap" @Float "0":"1"
+				<@$Section :: @UX\UXItem\Position\Layout>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			aggregation "Decorator" @UX\UXItem "0":"-1"
+				<@$Section :: @UX\Item\Item\Content>
+			association "UXTemplate" @UX\UXTemplate "0":"1"
+				<@$Section :: @HasBaseEdge\BaseEdge\Base>
+			inherits @UX\Item
+		class "UXContainer"
+			association "NewItemUXTemplate" @UX\UXTemplate "0":"1"
+				<@$Section :: @HasBaseEdge\BaseEdge\Base>
+			attribute "IsExpanded" @Boolean "1":"1"
+				default "True"
+				<@$Section :: "Nesting">
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "CollapsedSize" @UX\Size "0":"1"
+				<@$Section :: @UX\UXContainer\IsExpanded\Nesting>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "ExpandedSize" @UX\Size "0":"1"
+				<@$Section :: @UX\UXContainer\IsExpanded\Nesting>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "SubItemsNotVisible" @Boolean "0":"1"
+				<@$Section :: @UX\UXContainer\IsExpanded\Nesting>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "HasMiniatures" @Boolean "1":"1"
+				default "True"
+				<@$Section :: @UX\UXItem\Scale\View>
+			inherits @UX\UXItem
+			inherits @HasSelectedEdges
+			<@$DefaultOpenVisualiser :: @System\Meta\Visualiser\UX>
+			<@$DefaultViewVisualiser :: @System\Meta\Visualiser\UX>
+			<@$DefaultEditVisualiser :: @System\Meta\Visualiser\UX>
+			method "Reposition" (@System\Meta\Visualiser\RepositionAlgorithmEnum "Algorithm")
+				<@$Is :: @DotNetStaticMethod>
+				<@DotNetTypeName :: "m0.UIWpf.UX.UXVisualiser, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+				<@DotNetMethodName :: "Reposition">
+		class "Size"
+			attribute "Width" @Float
+			attribute "Height" @Float
+		class "Position"
+			attribute "X" @Float
+			attribute "Y" @Float
+		enum "LayoutTypeEnum" {"Vertical", "Horizontal", "Wrap", "Manual", "Auto", "Hidden"}
+			inherits @EnumBase
+		"OptionEdge"
+		"OptionDiagramLineDefinition"
+		class "UXTemplate"
+			aggregation "UXTemplate" @UX\UXTemplate "0":"-1"
+				<@$Section :: "Content">
+			attribute "DirectVertexTestQuery" @String "0":"1"
+				<@$Section :: "Vertex filter">
+				<@$Section :: @UX\UXTemplate\DirectVertexTestQuery\$Section:'Vertex filter'<<"1">>>
+			attribute "MetaVertexTestQuery" @String "0":"1"
+				<@$Section :: @UX\UXTemplate\DirectVertexTestQuery\$Section:'Vertex filter'<<"1">>>
+			association "ItemClass" @$Empty "0":"1"
+				<@$Section :: "Item creation">
+			attribute "ItemVertex" @VertexType "0":"1"
+				<@$Section :: @UX\UXTemplate\ItemClass\'Item creation'>
+			association "InstanceCreation" @UX\InstanceCreationEnum "0":"1"
+				<@$Section :: @UX\UXTemplate\DirectVertexTestQuery\$Section:'Vertex filter'<<"1">>>
+			aggregation "UXDecoratorTemplate" @UX\UXDecoratorTemplate "0":"-1"
+				<@$Section :: @UX\UXTemplate\UXTemplate\Content>
+			attribute "DoNotShowInherited" @Boolean "0":"1"
+				<@$Section :: "Extra">
+			attribute "ForceShowEditForm" @Boolean "0":"1"
+				<@$Section :: @UX\UXTemplate\DoNotShowInherited\Extra>
+			association "ContainerEdgeMetaVertex" @VertexType "0":"1"
+				<@$Section :: "Container">
+			attribute "BaseEdgeQuery" @String "0":"1"
+				<@$Section :: "Sub item">
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.UXTemplate, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		enum "InstanceCreationEnum" {"Instance", "InstanceAndDirect", "Direct"}
+			inherits @EnumBase
+		class "LineDecoratorBase"
+			attribute "LineWidth" @Float "0":"1" <<"1":"10">>
+				<@$Section :: "Extra">
+			association "ToItem" @UX\UXItem "1":"1"
+				<@$Section :: @UX\LineDecoratorBase\LineWidth\Extra>
+			inherits @UX\UXItem
+		class "UXDecoratorTemplate"
+			attribute "SupportEmptyMetaEdge" @Boolean "0":"1"
+				<@$Section :: "Decorator edge filter">
+			attribute "SupportAnyMetaEdge" @Boolean "0":"1"
+				<@$Section :: @UX\UXDecoratorTemplate\SupportEmptyMetaEdge\'Decorator edge filter'>
+				<@$Section :: @UX\UXDecoratorTemplate\SupportEmptyMetaEdge\'Decorator edge filter'>
+			attribute "EdgeTestQuery" @String "1":"1"
+				<@$Section :: @UX\UXDecoratorTemplate\SupportEmptyMetaEdge\'Decorator edge filter'>
+			attribute "ToDiagramItemTestQuery" @String "0":"1"
+				<@$Section :: @UX\UXDecoratorTemplate\SupportEmptyMetaEdge\'Decorator edge filter'>
+			attribute "CreateEdgeOnly" @Boolean "0":"1"
+			association "DecoratorClass" @Class "0":"1"
+				<@$Section :: "Decorator creation">
+			attribute "DecoratorVertex" @VertexType "0":"1"
+				<@$Section :: @UX\UXDecoratorTemplate\DecoratorClass\'Decorator creation'>
+			attribute "EdgeTargetInEdgePointingToTargetItemBaseEdgeTo" @Boolean "0":"1"
+				<@$Section :: "Decorator extra">
+			inherits @UX\UXTemplate
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.UXDecoratorTemplate, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "LabeledItem"
+			attribute "ConstantLabel" @String "0":"1"
+				<@$Section :: "Labeled">
+				<@$Section :: @UX\LabeledItem\ConstantLabel\$Section:Labeled<<"1">>>
+				<@$Group :: @UX\UXItem\Position\Extra>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "ShowMeta" @Boolean "0":"1"
+				<@$Section :: @UX\LabeledItem\ConstantLabel\$Section:Labeled<<"1">>>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "HideLabel" @Boolean "0":"1"
+				<@$Section :: @UX\LabeledItem\ConstantLabel\$Section:Labeled<<"1">>>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "UseCodeLabel" @Boolean "0":"1"
+				<@$Section :: @UX\LabeledItem\ConstantLabel\$Section:Labeled<<"1">>>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "ShowIcons" @Boolean "1":"1"
+				default "True"
+				<@$Section :: @UX\LabeledItem\ConstantLabel\$Section:Labeled<<"1">>>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			inherits @UX\UXItem
+			inherits @UX\CodeView
+		class "RectangleItem"
+			attribute "HideHeader" @Boolean "0":"1"
+				<@$Section :: "Rectangle">
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "RoundEdgeSize" @Integer "0":"1" <<"0":"200">>
+				<@$Section :: @UX\RectangleItem\HideHeader\Rectangle>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			inherits @UX\UXItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.RectangleItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "ImageItem"
+			attribute "Filename" @String "1":"1"
+				<@$Section :: "Image">
+				<@$Group :: @UX\UXItem\Position\Extra>
+			inherits @UX\RectangleItem
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.ImageItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "IconItem"
+			inherits @UX\RectangleItem
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.IconItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "OvalItem"
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.OvalItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "RhombusItem"
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.RhombusItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "CodeItem"
+			inherits @UX\RectangleItem
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.CodeItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "RectangleVisualiserItem"
+			association "VisualiserClass" @Class "0":"1"
+				<@$Section :: "Rectangle visualiser">
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "VisualiserVertex" @VertexType "0":"1"
+				<@$Section :: @UX\RectangleVisualiserItem\VisualiserClass\'Rectangle visualiser'>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			inherits @UX\RectangleItem
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.RectangleVisualiserItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "LineDecorator"
+			association "StartAnchor" @UX\LineEndEnum "0":"1"
+				<@$Section :: "Line">
+			association "EndAnchor" @UX\LineEndEnum "0":"1"
+				<@$Section :: @UX\LineDecorator\StartAnchor\Line>
+			attribute "IsDashed" @Boolean "0":"1"
+				<@$Section :: @UX\LineDecorator\StartAnchor\Line>
+			attribute "HideLabel" @Boolean "0":"1"
+				<@$Section :: @UX\LineDecorator\StartAnchor\Line>
+			attribute "ConstantLabel" @String "0":"1"
+				<@$Section :: @UX\LineDecorator\StartAnchor\Line>
+			inherits @UX\LineDecoratorBase
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.LineDecorator, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		enum "LineEndEnum" {"Straight", "Arrow", "Triangle", "FilledTriangle", "Diamond", "FilledDiamond", "CrowFoot"}
+			inherits @EnumBase
+		class "MetaExtendedLineDecorator"
+			inherits @UX\LineDecorator
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.MetaExtendedLineDecorator, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "ContainerItem"
+			inherits @UX\UXContainer
+			inherits @UX\RectangleItem
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.ContainerItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		enum "OrientationEnum" {"Horizontal", "Vertical"}
+			inherits @EnumBase
+		class "MultiContainerItem"
+			attribute "Orientation" @UX\OrientationEnum "0":"1"
+				<@$Section :: "Multi container item">
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "SubFontSize" @Float "0":"1" <<"1":"40">>
+				default "12"
+				<@System\Meta\Presentation\$DisplayLarger :: "">
+				<@$Section :: @UX\MultiContainerItem\Orientation\'Multi container item'>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "SubBackgroundColor" @UX\Color "0":"1"
+				<@$Section :: @UX\MultiContainerItem\Orientation\'Multi container item'>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "SubForegroundColor" @UX\Color "0":"1"
+				<@$Section :: @UX\MultiContainerItem\Orientation\'Multi container item'>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			inherits @UX\UXContainer
+			inherits @UX\RectangleItem
+			inherits @UX\LabeledItem
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.MultiContainerItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "MultiContainerSubItem"
+			attribute "NotExistingContentQueryEdge" @VertexType "0":"1"
+				<@$Section :: "Multi container sub item">
+				<@$Group :: @UX\UXItem\Position\Extra>
+			inherits @UX\UXContainer
+			inherits @UX\CodeView
+			<@$PlatformClassName :: "m0.ZeroTypes.UX.MultiContainerSubItem, m0_desktop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+		class "CodeView"
+			attribute "ContentQuery" @String "0":"1"
+				<@$Section :: "Code view">
+				<@$Group :: @UX\UXItem\Position\Extra>
+			attribute "FontSize" @Float "1":"1" <<"1":"40">>
+				default "14"
+				<@System\Meta\Presentation\$DisplayLarger :: "">
+				<@$Section :: @UX\CodeView\ContentQuery\'Code view'>
+				<@$Group :: @UX\UXItem\Position\Extra>
+			association "FormalTextLanguageProcessing" @FormalTextLanguageProcessing "1":"1"
+				<@$TargetQuery :: "System\FormalTextLanguage\FormalTextLanguageProcessing:">
+				<@$DefaultValueLink :: @FormalTextLanguageProcessing:ZeroCode_VertexAndManyLines>
+				<@$Section :: @UX\CodeView\ContentQuery\'Code view'>
+				<@$Group :: @UX\UXItem\Position\Extra>
+	"ExecutionFlow"
+		enum "GraphChangeEnum" {"ValueChange", "OutputEdgeAdded", "OutputEdgeRemoved", "InputEdgeAdded", "InputEdgeRemoved", "MetaEdgeRemoved", "MetaEdgeAdded", "OutputEdgeDisposed"}
+			inherits @EnumBase
+		enum "GraphChangeFilterEnum" {"FilterOutRootVertexEvents", "OnlyNonTransactedRootVertexEvents", @GraphChangeEnum\ValueChange, @GraphChangeEnum\OutputEdgeAdded, @GraphChangeEnum\OutputEdgeRemoved, @GraphChangeEnum\InputEdgeAdded, @GraphChangeEnum\InputEdgeRemoved, @GraphChangeEnum\MetaEdgeRemoved, @GraphChangeEnum\MetaEdgeAdded, @GraphChangeEnum\OutputEdgeDisposed}
+			inherits @GraphChangeEnum
+		class "EventTrigger"
+			association "Listener" @Executable "0":"-1"
+			method "Fire" (@Event "event")
+		class "Event"
+			association "Trigger" @EventTrigger "1":"1"
+			association "Source" @VertexType "0":"1"
+		class "GraphChangeTrigger"
+			<@System\Meta\Presentation\$Hide :: "0">
+			<@System\Meta\Presentation\$Hide :: "1">
+			attribute "ScopeQuery" @String "0":"-1"
+			association "ChangeTypeFilter" @GraphChangeFilterEnum "0":"-1"
+			inherits @EventTrigger
+		class "GraphChangeEvent"
+			attribute "ChangedVertex" @VertexType "0":"1"
+			attribute "Type" @GraphChangeEnum "1":"1"
+			attribute "OldValue" @VertexType "0":"1"
+			attribute "NewValue" @VertexType "0":"1"
+			attribute "Edge" @Edge "0":"1"
+			inherits @Event
+		class "Executable"
+		class "Delegate"
+			attribute "Object" @VertexType "1":"1"
+			attribute "Method" @VertexType "1":"1"
+			inherits @Executable
+		class "DotNetStaticMethod"
+			attribute "DotNetTypeName" @String "1":"1"
+			attribute "DotNetMethodName" @String "1":"1"
+			inherits @Executable
+		class "DotNetDelegate"
+			attribute "DotNetDelegatePointer" @VertexType "1":"1"
+			inherits @Executable
+		class "VertexEval"
+			method "GetValue" @VertexType()
+			method "SetValue" (@VertexType "value")
+			method "GetOutEdges" @VertexType()
+				<@Output :: @VertexType>
+			method "GetInEdges" @VertexType()
+			method "AddVertexAndReturnEdge" @VertexType(@VertexType "metaVertex", @VertexType "val")
+			method "AddEdge" (@VertexType "metaVertex", @VertexType "destVertex")
+			method "DeleteEdge" (@VertexType "edge")
+			method "Execute" ()
+		class "View"
+			attribute "FromTriggerQuery" @String "0":"-1"
+			association "FromTriggerFilter" @GraphChangeFilterEnum "0":"-1"
+			association "FromToTransformFunction" @Executable "0":"-1"
+			attribute "ToTriggerQuery" @String "0":"-1"
+			association "ToTriggerFilter" @GraphChangeFilterEnum "0":"-1"
+			association "ToFromTransformFunction" @Executable "0":"-1"
+		<@Function :: "CreateViewMetaEdgeAdded">
+			<@InputParameter :: "event">
+				<@$EdgeTarget :: @Event>
+				<@$MinCardinality :: "0">
+				<@$MaxCardinality :: "-1">
+			<@$Is :: @DotNetStaticMethod>
+			<@DotNetTypeName :: "m0.Graph.ExecutionFlow.View, m0, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+			<@DotNetMethodName :: "CreateView_MetaEdgeAdded">
+		<@Function :: "GenericEventHandler">
+			<@InputParameter :: "event">
+				<@$EdgeTarget :: @Event>
+				<@$MinCardinality :: "0">
+				<@$MaxCardinality :: "-1">
+		<@Function :: "ViewGenericTransformFunction">
+			<@InputParameter :: "viewEvent">
+				<@$EdgeTarget :: @Event>
+				<@$MinCardinality :: "0">
+				<@$MaxCardinality :: "-1">
+			<@InputParameter :: "from">
+				<@$EdgeTarget :: @VertexType>
+				<@$MinCardinality :: "1">
+				<@$MaxCardinality :: "1">
+			<@InputParameter :: "meta">
+				<@$EdgeTarget :: @VertexType>
+				<@$MinCardinality :: "1">
+				<@$MaxCardinality :: "1">
+			<@InputParameter :: "to">
+				<@$EdgeTarget :: @VertexType>
+				<@$MinCardinality :: "1">
+				<@$MaxCardinality :: "1">
+	"User"
+		"CurrentUser"
+			<@$EdgeTarget :: @User>
+		class "Organisation"
+			attribute "Name" @String "1":"1"
+			attribute "ShortName" @String "1":"1"
+		class "NonAtomProcess"
+			attribute "StartTimeStamp" @DateTime "1":"1"
+		class "Session"
+			attribute "StartTimeStamp" @DateTime "1":"1"
+			aggregation "ClipboardCopy" @Vertex "0":"-1"
+			aggregation "ClipboardCut" @Vertex "0":"-1"
+			aggregation "Process" @User\NonAtomProcess "0":"-1"
+			attribute "Visualisers" @User\VisualiserList "1":"1"
+		class "User"
+			attribute "CurrentSession" @User\Session "1":"1"
+			aggregation "Session" @User\Session "0":"-1"
+			aggregation "Settings" @User\Settings "1":"1"
+			association "DefaultFormalTextLanguage" @FormalTextLanguage "1":"1"
+			association "DefaultUXTemplate" @UX\UXTemplate "1":"1"
+			aggregation "QueriesRoot" @VertexType "1":"1"
+			association "MainOrganisation" @User\Organisation "1":"1"
+		class "Settings"
+			attribute "CopyOnDragAndDrop" @Boolean "1":"1"
+			association "AllowBlankAreaDragAndDrop" @User\AllowBlankAreaDragAndDropEnum "1":"1"
+			attribute "AllowManyUXItemsWithSameBaseEdgeTo" @Boolean "1":"1"
+			<@Attribute :: "AutogenerateDiagramImages">
+				<@$MinCardinality :: "1">
+				<@$MaxCardinality :: "1">
+				<@$Is :: @Quick\Class\Attribute>
+				<@$IsAggregation :: @$Empty>
+			attribute "MetaIconsDirectoryName" @String
+		enum "AllowBlankAreaDragAndDropEnum" {"No", "OnlyEnd", "StartAndEnd"}
+			inherits @EnumBase
+		class "VisualiserList"
+			association "Visualiser" @UX\UXItem "0":"-1"

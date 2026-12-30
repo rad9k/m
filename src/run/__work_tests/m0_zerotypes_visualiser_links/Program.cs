@@ -18,74 +18,46 @@ if (zeroTypesEdge?.To == null)
     return 1;
 }
 
-IVertex visualiserString = MinusZero.Instance.Root.Get(false, @"System\Meta\Visualiser\String");
-IVertex atomString = GraphUtil.GetQueryOutFirst(zeroTypesEdge.To, null, "String");
-IVertex liveEdit = atomString == null ? null : GraphUtil.GetQueryOutFirst(atomString, "$DefaultEditVisualiser", null);
-Console.WriteLine("visualiserStore=" + visualiserString?.Store?.Identifier);
-Console.WriteLine("atomStore=" + atomString?.Store?.Identifier);
-Console.WriteLine("resolve tst String=" + Describe(MinusZero.Instance.Root.Get(false, @"tst\:String")));
-Console.WriteLine("beforeGenerate visualiserString=" + Describe(visualiserString));
-Console.WriteLine("beforeGenerate atomString=" + Describe(atomString));
-Console.WriteLine("beforeGenerate edit=" + Describe(liveEdit) + " sameAsVisualiser=" + ReferenceEquals(liveEdit, visualiserString));
-
-foreach (string childName in new[] { "String", "Integer", "Boolean", "Edge", "DateTime", "UX", "ExecutionFlow" })
+IVertex liveAtomType = MinusZero.Instance.Root.Get(false, @"System\Meta\ZeroUML\AtomType");
+IVertex liveZeroUml = MinusZero.Instance.Root.Get(false, @"System\Meta\ZeroUML");
+IVertex language = MinusZero.Instance.DefaultFormalTextLanguage;
+IVertex defaults = GraphUtil.GetQueryOutFirst(language, "DefaultImports", null);
+Console.WriteLine("liveZeroUml=" + GraphUtil.GetStringValue(liveZeroUml));
+Console.WriteLine("liveAtomType=" + GraphUtil.GetStringValue(liveAtomType)
+    + " parentQuery=" + GraphUtil.GetStringValue(MinusZero.Instance.Root.Get(false, @"System\Meta\ZeroUML\AtomType")));
+if (defaults != null)
 {
-    IEdge childEdge = GraphUtil.GetQueryOutFirstEdge(zeroTypesEdge.To, null, childName);
-    string childText = childEdge == null
-        ? null
-        : MinusZero.Instance.DefaultFormalTextGenerator.Generate(
-            childEdge,
-            CodeRepresentationEnum.VertexAndManyLines);
-    Console.WriteLine("childGenerate name=" + childName
-        + " null=" + (childText == null)
-        + " chars=" + (childText?.Length ?? -1));
-    if (childText != null)
-    {
-        PrintVisualiserLines(childName, childText);
-        if (childName == "String")
-            Console.WriteLine(childText);
-    }
+    foreach (IEdge edge in GraphUtil.GetQueryOut(defaults, "$ImportDirectMeta", null))
+        Console.WriteLine("defaultDirectMeta=" + GraphUtil.GetStringValue(edge.To)
+            + " sameAsLiveZeroUml=" + ReferenceEquals(edge.To, liveZeroUml));
 }
 
-IEdge generatedStringEdge = GraphUtil.GetQueryOutFirstEdge(zeroTypesEdge.To, null, "String");
-string generatedStringText = MinusZero.Instance.DefaultFormalTextGenerator.Generate(
-    generatedStringEdge,
-    CodeRepresentationEnum.VertexAndManyLines);
-IVertex stringParseErrors = new Text2GraphProcessingCompiled(MinusZero.Instance.DefaultFormalTextLanguage)
-    .Process(generatedStringEdge, generatedStringText, CodeRepresentationEnum.VertexAndManyLines, out _);
-atomString = GraphUtil.GetQueryOutFirst(zeroTypesEdge.To, null, "String");
-IVertex parsedStringEdit = atomString == null ? null : GraphUtil.GetQueryOutFirst(atomString, "$DefaultEditVisualiser", null);
-visualiserString = MinusZero.Instance.Root.Get(false, @"System\Meta\Visualiser\String");
-Console.WriteLine("stringParseErrors=" + (stringParseErrors?.OutEdgesRaw.Count ?? -1));
-Console.WriteLine("afterStringParse edit=" + Describe(parsedStringEdit)
-    + " sameAsVisualiser=" + ReferenceEquals(parsedStringEdit, visualiserString)
-    + " sameAsAtom=" + ReferenceEquals(parsedStringEdit, atomString));
+IEdge stringEdgeBefore = GraphUtil.GetQueryOutFirstEdge(zeroTypesEdge.To, null, "String");
+Console.WriteLine("beforeParse StringMeta=" + GraphUtil.GetStringValue(stringEdgeBefore?.Meta)
+    + " metaIsLiveAtomType=" + ReferenceEquals(stringEdgeBefore?.Meta, liveAtomType));
 
-Console.WriteLine("generating");
-string fastText = MinusZero.Instance.DefaultFormalTextGenerator.Generate(
-    zeroTypesEdge,
-    CodeRepresentationEnum.VertexAndManyLines);
-Console.WriteLine("generatedNull=" + (fastText == null));
-if (fastText == null)
-    return 2;
-File.WriteAllText("zerotypes-fast-after.txt", fastText);
-PrintVisualiserLines("fast", fastText);
+string inputPath = args.Length > 0
+    ? args[0]
+    : Path.Combine(AppContext.BaseDirectory, "zerotypes-generated.txt");
+if (!File.Exists(inputPath))
+    inputPath = Path.GetFullPath(@"__work_tests\m0_zerotypes_visualiser_links\zerotypes-generated.txt");
+string parseText = File.ReadAllText(inputPath).Replace("\r\n", "\n").Replace("\n", "\r\n");
+Console.WriteLine("parseSource=" + inputPath + " chars=" + parseText.Length);
 
-string parseText = args.Length > 0 && File.Exists(args[0])
-    ? File.ReadAllText(args[0])
-    : fastText;
-Console.WriteLine("parseSource=" + (args.Length > 0 ? args[0] : "generated-fast") + " chars=" + parseText.Length);
-
-IVertex errors = new Text2GraphProcessingCompiled(MinusZero.Instance.DefaultFormalTextLanguage)
-    .Process(zeroTypesEdge, parseText, CodeRepresentationEnum.VertexAndManyLines, out _);
+string parserName = args.Length > 1 ? args[1] : "compiled";
+IVertex errors = parserName == "original"
+    ? new Text2GraphProcessing(MinusZero.Instance.DefaultFormalTextLanguage)
+        .Process(zeroTypesEdge, parseText, CodeRepresentationEnum.VertexAndManyLines, out _)
+    : new Text2GraphProcessingCompiled(MinusZero.Instance.DefaultFormalTextLanguage)
+        .Process(zeroTypesEdge, parseText, CodeRepresentationEnum.VertexAndManyLines, out _);
+Console.WriteLine("parser=" + parserName);
 Console.WriteLine("parseErrors=" + (errors?.OutEdgesRaw.Count ?? -1));
 if (errors?.OutEdgesRaw != null)
 {
     int shown = 0;
     foreach (IEdge errorEdge in errors.OutEdgesRaw)
     {
-        Console.WriteLine("parseError=" + GraphUtil.GetStringValue(errorEdge.To)
-            + " meta=" + GraphUtil.GetStringValue(errorEdge.Meta));
+        Console.WriteLine("parseError meta=" + GraphUtil.GetStringValue(errorEdge.Meta));
         if (errorEdge.To?.OutEdgesRaw != null)
             foreach (IEdge detail in errorEdge.To.OutEdgesRaw)
                 Console.WriteLine("  " + GraphUtil.GetStringValue(detail.Meta) + "=" + GraphUtil.GetStringValue(detail.To));
@@ -94,50 +66,27 @@ if (errors?.OutEdgesRaw != null)
     }
 }
 
-atomString = GraphUtil.GetQueryOutFirst(zeroTypesEdge.To, null, "String");
-IVertex afterEdit = atomString == null ? null : GraphUtil.GetQueryOutFirst(atomString, "$DefaultEditVisualiser", null);
-visualiserString = MinusZero.Instance.Root.Get(false, @"System\Meta\Visualiser\String");
-Console.WriteLine("afterParse atomString=" + Describe(atomString));
-Console.WriteLine("afterParse edit=" + Describe(afterEdit) + " sameAsVisualiser=" + ReferenceEquals(afterEdit, visualiserString));
+liveAtomType = MinusZero.Instance.Root.Get(false, @"System\Meta\ZeroUML\AtomType");
+IEdge stringEdge = GraphUtil.GetQueryOutFirstEdge(zeroTypesEdge.To, null, "String");
+IVertex stringIs = stringEdge?.To == null ? null : GraphUtil.GetQueryOutFirst(stringEdge.To, "$Is", null);
+IVertex year = GraphUtil.GetQueryOutFirst(GraphUtil.GetQueryOutFirst(zeroTypesEdge.To, null, "DateTime"), null, "Year");
+IVertex yearTarget = year == null ? null : GraphUtil.GetQueryOutFirst(year, "$EdgeTarget", null);
+IVertex integerType = GraphUtil.GetQueryOutFirst(zeroTypesEdge.To, null, "Integer");
+IVertex editVisualiser = stringEdge?.To == null
+    ? null
+    : GraphUtil.GetQueryOutFirst(stringEdge.To, "$DefaultEditVisualiser", null);
+IVertex visualiserString = MinusZero.Instance.Root.Get(false, @"System\Meta\Visualiser\String");
 
-if (afterEdit != null)
-{
-    try
-    {
-        PlatformClass.CreatePlatformObject(afterEdit, null as IVertex, null, false);
-        Console.WriteLine("CreatePlatformObject succeeded");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine("CreatePlatformObject failed: " + ex.GetType().Name + " " + ex.Message);
-    }
-}
+Console.WriteLine("afterParse StringMeta=" + GraphUtil.GetStringValue(stringEdge?.Meta)
+    + " metaIsLiveAtomType=" + ReferenceEquals(stringEdge?.Meta, liveAtomType));
+Console.WriteLine("afterParse StringIs=" + GraphUtil.GetStringValue(stringIs)
+    + " isIsLiveAtomType=" + ReferenceEquals(stringIs, liveAtomType));
+Console.WriteLine("afterParse YearTarget=" + GraphUtil.GetStringValue(yearTarget)
+    + " sameAsInteger=" + ReferenceEquals(yearTarget, integerType));
+Console.WriteLine("afterParse EditVisualiser=" + GraphUtil.GetStringValue(editVisualiser)
+    + " sameAsVisualiserString=" + ReferenceEquals(editVisualiser, visualiserString));
 
-return 0;
-
-static void PrintVisualiserLines(string generator, string text)
-{
-    Console.WriteLine(generator + " chars=" + text.Length);
-    foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
-    {
-        if (line.Contains("$DefaultEditVisualiser")
-            || line.Contains("$DefaultViewVisualiser")
-            || line.Contains("$DefaultOpenVisualiser"))
-            Console.WriteLine(generator + " " + line.Trim());
-    }
-}
-
-static string Describe(IVertex vertex)
-{
-    if (vertex == null)
-        return "null";
-
-    IVertex isVertex = GraphUtil.GetQueryOutFirst(vertex, "$Is", null);
-    IVertex platform = GraphUtil.GetQueryOutFirst(vertex, "$PlatformClassName", null);
-    return GraphUtil.GetStringValue(vertex)
-        + " is=" + GraphUtil.GetStringValue(isVertex)
-        + " platform=" + GraphUtil.GetStringValue(platform);
-}
+return errors?.OutEdgesRaw.Count == 0 ? 0 : 2;
 
 sealed class DiagnosticUserInteraction : NoOpUserInteraction
 {

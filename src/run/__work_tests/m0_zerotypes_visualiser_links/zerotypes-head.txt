@@ -1,0 +1,40 @@
+"ZeroTypes"
+	<@AtomType :: "String">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\String>
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\StringView>
+	<@AtomType :: "Integer">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Integer>
+	<@AtomType :: "Decimal">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Decimal>
+	<@AtomType :: "Float">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Float>
+	<@AtomType :: "Boolean">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\AtomType>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Boolean>
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\Boolean>
+	<@Type :: "VertexType">
+		<@$DndAlwaysCopy :: "">
+		<@$Is :: @System\Meta\ZeroUML\Type>
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\Vertex>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Vertex>
+	class "Edge"
+		<@$DndAlwaysCopy :: "">
+		association "From" @VertexType "0":"1"
+		association "Meta" @VertexType "1":"1"
+		association "To" @VertexType "1":"1"
+		<@$DefaultViewVisualiser :: @System\Meta\Visualiser\Edge>
+		<@$DefaultEditVisualiser :: @System\Meta\Visualiser\Edge>
+	class "DateTime"
+		<@$DndAlwaysCopy :: "">
+		attribute "Year" @Integer "1":"1"
+		attribute "Month" @Integer "1":"1"
+		attribute "Day" @Integer "1":"1"
