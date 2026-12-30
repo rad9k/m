@@ -592,6 +592,8 @@ namespace m0
 
             Bootstrap();
 
+            IVertex bootstrapEmpty = empty;
+
             ExecutionFlowHelper.StartTransaction();
 
             ExecutionFlowHelper.GraphChangeWatchOff();
@@ -606,6 +608,19 @@ namespace m0
             }
 
             InitRootVariables();
+
+            foreach (IEdge rootEdge in root.OutEdgesRaw.ToList())
+                if (ReferenceEquals(rootEdge.Meta, bootstrapEmpty))
+                {
+                    IVertex toVertex = rootEdge.To;
+                    root.DeleteEdge(rootEdge);
+                    root.AddEdge(empty, toVertex);
+                }
+
+            emptystore.Root.DeleteEdge(emptystore.Root.OutEdgesRaw[0]);
+
+            MinusZero.Instance.Log(1, "MinusZero.Initialize",
+                "Empty is Base $Empty store=" + (empty != null && empty.Store != null ? empty.Store.Identifier : "null"));
 
             Init_AfterZeroCodeDefintionCreated();
 

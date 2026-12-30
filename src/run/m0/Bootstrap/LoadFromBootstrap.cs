@@ -119,7 +119,8 @@ namespace m0.Bootstrap
 
             IEnumerable<IVertex> system = null;
 
-            foreach (IEdge e in bootstrapStore.Root)
+            // Loading system.m0j rewrites meta of these edges onto the local $Empty.
+            foreach (IEdge e in bootstrapStore.Root.OutEdgesRaw.ToList())
             {
                 string importVertexPath = e.To.Value.ToString();
                 string importFilePath = e.To.OutEdges[0].To.Value.ToString();

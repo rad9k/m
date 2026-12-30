@@ -138,15 +138,17 @@ namespace m0
 
             MinusZero.Instance.tempstore = tempstore;
 
-            emptystore = new MemoryStore("$-0$EMPTY$STORE$", this, new AccessLevelEnum[] { AccessLevelEnum.NoRestrictions }, true);
-
-            empty = new IdentifiedVertex("$Empty", emptystore);
+            // Create $Empty in the root store so generated graphs do not depend on $-0$EMPTY$STORE$.
+            empty = new m0.Graph.EasyVertex(rootstore);
 
             empty.Value = "$Empty";
 
+            empty.AddExternalReference();
+
             MinusZero.Instance.empty = empty;
 
-            emptystore.Root.AddEdge(null, empty);
+            MinusZero.Instance.Log(0, "LegacySystem.Bootstrap",
+                "Created $Empty in root store=" + empty.Store.Identifier);
 
 
             tempRoot = CreateTempVertex();
@@ -199,11 +201,20 @@ namespace m0
         {
             IVertex sm = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta");
 
-            m0.LegacySystem.Util.GeneralUtil.ParseAndExcute(sm, null, "{Base{$,Vertex{$IsLink,$ForceLinkInEdgeTargetInEdge,$Inherits,$NoInherit,$NoCopy,$DndAlwaysCopy,$StackFrameInherits,$Is,$EdgeTarget,$VertexTarget,$AddIsAggregationInInstance,$IsAggregation,$MinCardinality,$MaxCardinality,$MaxTargetCardinality,$DefaultValue,$DefaultValueLink,$DefaultViewVisualiser,$DefaultEditVisualiser,$DefaultOpenVisualiser,$Group,$Section,$Description,$Name,$BusinessId,$BusinessIdShortName,$ExecutableEndPoint,$GraphChangeTrigger,$VertexEval,$InstanceCreationPriority,$EmptyValueInstance,$EmptyMetaInstance,MetaEdge,Author,Dependency,$TargetQuery,UserCommand,HelpURL},$Import,$ImportMeta,$Keyword,$KeywordGroupDefinition,$$KeywordGroup,$$KeywordManyRoot,$$LocalRoot,$$StartInLocalRoot,$$EmptyKeyword,$$NewVertexKeyword,$$ForceNewVertex,$$LinkKeyword,$$NonSelfRecursiveParameters,$$Import,$$ImportDirect,$$ImportMeta,$$ImportDirectMeta,$$NoSequentialExecution,$$NextAtomRoot,$NewLine,$ParseRoot,$ParseArtefacts,$ForceMetaInLink,Link,Contains,Home}}");
+            IVertex baseVertex = sm.AddVertex(null, "Base");
 
-            LegacySystem.Graph.EasyVertex.Get(sm, false, @"Base").AddEdge(
-                null,
-                Empty);
+            MinusZero.Instance.Log(0, "CreateSystemMetaBase_Part1", "Created Base");
+
+            baseVertex.AddEdge(null, Empty);
+
+            Empty.RemoveExternalReference();
+
+            MinusZero.Instance.Log(0, "CreateSystemMetaBase_Part1",
+                "Attached $Empty to Base, Empty store=" + Empty.Store.Identifier);
+
+            m0.LegacySystem.Util.GeneralUtil.ParseAndExcute(baseVertex, null, "{$,Vertex{$IsLink,$ForceLinkInEdgeTargetInEdge,$Inherits,$NoInherit,$NoCopy,$DndAlwaysCopy,$StackFrameInherits,$Is,$EdgeTarget,$VertexTarget,$AddIsAggregationInInstance,$IsAggregation,$MinCardinality,$MaxCardinality,$MaxTargetCardinality,$DefaultValue,$DefaultValueLink,$DefaultViewVisualiser,$DefaultEditVisualiser,$DefaultOpenVisualiser,$Group,$Section,$Description,$Name,$BusinessId,$BusinessIdShortName,$ExecutableEndPoint,$GraphChangeTrigger,$VertexEval,$InstanceCreationPriority,$EmptyValueInstance,$EmptyMetaInstance,MetaEdge,Author,Dependency,$TargetQuery,UserCommand,HelpURL},$Import,$ImportMeta,$Keyword,$KeywordGroupDefinition,$$KeywordGroup,$$KeywordManyRoot,$$LocalRoot,$$StartInLocalRoot,$$EmptyKeyword,$$NewVertexKeyword,$$ForceNewVertex,$$LinkKeyword,$$NonSelfRecursiveParameters,$$Import,$$ImportDirect,$$ImportMeta,$$ImportDirectMeta,$$NoSequentialExecution,$$NextAtomRoot,$NewLine,$ParseRoot,$ParseArtefacts,$ForceMetaInLink,Link,Contains,Home}");
+
+            MinusZero.Instance.Log(0, "CreateSystemMetaBase_Part1", "Parsed Base contents");
 
             LegacySystem.Graph.EasyVertex.Get(sm, false, @"Base\Link").AddEdge(
                 LegacySystem.Graph.EasyVertex.Get(sm, false, @"Base\Vertex\$IsLink"),
@@ -369,8 +380,12 @@ namespace m0
 
             IVertex Base = GraphUtil.GetQueryOutFirst(Meta, null, "Base");
 
-            //empty = GraphUtil.GetQueryOutFirst(Base, null, "$Empty"); // there are some bugs related to this and old zeroscript.get
-            // we want to use $-0$EMPTY$STORE$
+            empty = GraphUtil.GetQueryOutFirst(Base, null, "$Empty");
+
+            MinusZero.Instance.empty = empty;
+
+            MinusZero.Instance.Log(0, "RootVariableVertexLinksCreate",
+                "Empty store=" + (empty != null && empty.Store != null ? empty.Store.Identifier : "null"));
 
             IVertex Vertex = GraphUtil.GetQueryOutFirst(Base, null, "Vertex");
 
@@ -577,7 +592,7 @@ namespace m0
                 ",While{Test{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},$InstanceCreationPriority:,$EmptyValueInstance:,$EmptyMetaInstance:}" +
                 ",ForVertex{Variable{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},Set{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},$InstanceCreationPriority:,$EmptyValueInstance:,$EmptyMetaInstance:}" +
                 ",ForEdge{Variable{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},Set{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},$InstanceCreationPriority:,$EmptyValueInstance:,$EmptyMetaInstance:}" +
-                ",If{Test{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},$InstanceCreationPriority:,$EmptyValueInstance:,$EmptyMetaInstance:},Test{Expression{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},Case{$MinCardinality:0,$MaxCardinality:-1,$IsAggregation:},Fallback{$MinCardinality:0,$MaxCardinality:1,$IsAggregation:},$InstanceCreationPriority:,$EmptyValueInstance:,$EmptyMetaInstance:},Case{Test{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},$InstanceCreationPriority:,$EmptyValueInstance:},Fallback{$InstanceCreationPriority:,$EmptyValueInstance:}" +
+                ",If{Test{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},$InstanceCreationPriority:,$EmptyValueInstance:,$EmptyMetaInstance:},Test{Expression{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},Case{$MinCardinality:0,$MaxCardinality:-1,$IsAggregation:$Empty},Fallback{$MinCardinality:0,$MaxCardinality:1,$IsAggregation:$Empty},$InstanceCreationPriority:,$EmptyValueInstance:,$EmptyMetaInstance:},Case{Test{$$NoSequentialExecution:,$MinCardinality:1,$MaxCardinality:1},$InstanceCreationPriority:,$EmptyValueInstance:},Fallback{$InstanceCreationPriority:,$EmptyValueInstance:}" +
                 ",EmptySet,Constant" +
                 ",Execute,Parse,ParseWithLanguage{FormalTextLanguage{$MinCardinality:0,$MaxCardinality:1}},Generate,GenerateWithLanguage{FormalTextLanguage{$MinCardinality:0,$MaxCardinality:1}}" +
                 ",CreateView{CreateViewInner},CreateViewInner{FromTriggerQuery{Query},FromTriggerFilter{Value},FromToTransformFunction{Target},ToTriggerQuery{Query},ToTriggerFilter{Value},ToFromTransformFunction{Target}}" +
@@ -6845,10 +6860,16 @@ namespace m0
             IsAggregation = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Base\Vertex\$IsAggregation");
             Inherits = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Base\Vertex\$Inherits");
 
+            empty = LegacySystem.Graph.EasyVertex.Get(Root, false, @"System\Meta\Base\$Empty");
+
             MinusZero.Instance.EdgeTarget = EdgeTarget;
             MinusZero.Instance.Is = Is;
             MinusZero.Instance.IsAggregation = IsAggregation;
             MinusZero.Instance.Inherits = Inherits;
+            MinusZero.Instance.empty = empty;
+
+            MinusZero.Instance.Log(0, "AddFastAccessVertexes",
+                "Empty store=" + (empty != null && empty.Store != null ? empty.Store.Identifier : "null"));
         }
 
         private void CheckAndCorrecIsClass()
