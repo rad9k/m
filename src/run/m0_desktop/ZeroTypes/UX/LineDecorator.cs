@@ -556,12 +556,15 @@ namespace m0.ZeroTypes.UX
                     ToItem,
                     this) > 1;
 
+            Point requestedStart = new Point(_FromX, _FromY);
+            Point requestedEnd = new Point(_ToX, _ToY);
+
             CurrentRoute = DiagramLineRouter.CreateRoute(
                 FromDiagramItem,
                 ToItem,
                 OwningVisualiser,
-                new Point(_FromX, _FromY),
-                new Point(_ToX, _ToY),
+                requestedStart,
+                requestedEnd,
                 _isSelfRelation,
                 selfRelationX,
                 selfRelationY,
@@ -578,6 +581,71 @@ namespace m0.ZeroTypes.UX
                 FromY = CurrentRoute.StartPoint.Y;
                 ToX = CurrentRoute.EndPoint.X;
                 ToY = CurrentRoute.EndPoint.Y;
+            }
+
+            Rect sourceBounds = Rect.Empty;
+            Rect targetBounds = Rect.Empty;
+            if (OwningVisualiser != null &&
+                OwningVisualiser.Canvas != null)
+            {
+                DiagramLineRouter.TryGetVisibleBounds(
+                    FromDiagramItem,
+                    OwningVisualiser.Canvas,
+                    out sourceBounds);
+                DiagramLineRouter.TryGetVisibleBounds(
+                    ToItem,
+                    OwningVisualiser.Canvas,
+                    out targetBounds);
+            }
+
+            Point finalStart = new Point(FromX, FromY);
+            Point finalEnd = new Point(ToX, ToY);
+            bool startInterior = DiagramLinePositionLog.IsInteriorPoint(
+                finalStart,
+                sourceBounds);
+            bool endInterior = DiagramLinePositionLog.IsInteriorPoint(
+                finalEnd,
+                targetBounds);
+
+            if (DiagramLinePositionLog.ShouldLogPair(FromDiagramItem, ToItem) ||
+                startInterior ||
+                endInterior)
+            {
+                DiagramLinePositionLog.Write(
+                    "SetPosition from=" +
+                    DiagramLinePositionLog.DescribeItem(FromDiagramItem) +
+                    " to=" +
+                    DiagramLinePositionLog.DescribeItem(ToItem) +
+                    " requestedStart=" +
+                    DiagramLinePositionLog.FormatPoint(requestedStart) +
+                    " requestedEnd=" +
+                    DiagramLinePositionLog.FormatPoint(requestedEnd) +
+                    " finalStart=" +
+                    DiagramLinePositionLog.FormatPoint(finalStart) +
+                    " finalEnd=" +
+                    DiagramLinePositionLog.FormatPoint(finalEnd) +
+                    " sourceBounds=" +
+                    DiagramLinePositionLog.FormatRect(sourceBounds) +
+                    " targetBounds=" +
+                    DiagramLinePositionLog.FormatRect(targetBounds) +
+                    " sourcePort=" +
+                    (CurrentRoute == null ? string.Empty : CurrentRoute.SourcePortId) +
+                    " targetPort=" +
+                    (CurrentRoute == null ? string.Empty : CurrentRoute.TargetPortId) +
+                    " status=" +
+                    (CurrentRoute == null ? "null" : CurrentRoute.Status.ToString()) +
+                    " preserveStart=" + preserveRequestedStartEndpoint +
+                    " preserveEnd=" + preserveRequestedEndEndpoint +
+                    " startInterior=" + startInterior +
+                    " endInterior=" + endInterior +
+                    " startEdgeDistance=" +
+                    DiagramLinePositionLog.DistanceToNearestEdge(
+                        finalStart,
+                        sourceBounds).ToString("0.##") +
+                    " endEdgeDistance=" +
+                    DiagramLinePositionLog.DistanceToNearestEdge(
+                        finalEnd,
+                        targetBounds).ToString("0.##"));
             }
 
             UpdateCardinalityLabel();

@@ -133,7 +133,17 @@ namespace m0.ZeroTypes.UX
                 return;
 
             if (visualiser.ShouldSuppressLifecycleDiagramLineGeometryUpdate())
+            {
+                if (DiagramLinePositionLog.ContainsInterestingName(this))
+                {
+                    DiagramLinePositionLog.Write(
+                        "RequestDiagramLineGeometryUpdate suppressed item=" +
+                        DiagramLinePositionLog.DescribeItem(this) +
+                        " reason=" + reason);
+                }
+
                 return;
+            }
 
             visualiser
                 .RequestAllDiagramLineGeometryUpdate(reason);
@@ -226,6 +236,14 @@ namespace m0.ZeroTypes.UX
                 if (owningUxVisualiser
                     .ShouldSuppressLifecycleDiagramLineGeometryUpdate())
                 {
+                    if (DiagramLinePositionLog.ContainsInterestingName(this))
+                    {
+                        DiagramLinePositionLog.Write(
+                            "RequestDiagramLineGeometryUpdateForLayoutChange suppressed item=" +
+                            DiagramLinePositionLog.DescribeItem(this) +
+                            " reason=" + reason);
+                    }
+
                     return;
                 }
 
@@ -1195,6 +1213,24 @@ namespace m0.ZeroTypes.UX
                     fromItem,
                     line);
 
+                if (DiagramLinePositionLog.ShouldLogPair(fromItem, toItem) ||
+                    DiagramLinePositionLog.ShouldLogPair(this, relatedItem))
+                {
+                    DiagramLinePositionLog.Write(
+                        "UpdateIncidentDiagramLinePorts owner=" +
+                        DiagramLinePositionLog.DescribeItem(this) +
+                        " related=" +
+                        DiagramLinePositionLog.DescribeItem(relatedItem) +
+                        " from=" +
+                        DiagramLinePositionLog.DescribeItem(fromItem) +
+                        " to=" +
+                        DiagramLinePositionLog.DescribeItem(toItem) +
+                        " start=" +
+                        DiagramLinePositionLog.FormatPoint(start) +
+                        " end=" +
+                        DiagramLinePositionLog.FormatPoint(end));
+                }
+
                 line.SetPosition(
                     start.X,
                     start.Y,
@@ -1317,13 +1353,29 @@ namespace m0.ZeroTypes.UX
                 };
             }
 
-            return endpointItem.GetLineAnchorLocation(
+            Point allocatedPort = endpointItem.GetLineAnchorLocation(
                 peerItem,
                 false,
                 new Point(),
                 portGroup.Count,
                 lineIndex,
                 false);
+
+            if (DiagramLinePositionLog.ShouldLogPair(endpointItem, peerItem))
+            {
+                DiagramLinePositionLog.Write(
+                    "GetAllocatedDiagramLinePort endpoint=" +
+                    DiagramLinePositionLog.DescribeItem(endpointItem) +
+                    " peer=" +
+                    DiagramLinePositionLog.DescribeItem(peerItem) +
+                    " side=" + side +
+                    " groupCount=" + portGroup.Count +
+                    " lineIndex=" + lineIndex +
+                    " port=" +
+                    DiagramLinePositionLog.FormatPoint(allocatedPort));
+            }
+
+            return allocatedPort;
         }
 
         static List<ILineDecoratorBase> GetDiagramLinePortGroup(
@@ -1993,7 +2045,24 @@ namespace m0.ZeroTypes.UX
         public virtual Point GetLineAnchorLocation(IUXItem _toItem, bool useToPoint, Point toPoint, int toItemDiagramLinesCount, int toItemDiagramLineNumber, bool isSelfStart)
         {
             if (!(_toItem is FrameworkElement) || OwningVisualiser == null)
+            {
+                DiagramLinePositionLog.LogAnchorLocation(
+                    this,
+                    _toItem,
+                    false,
+                    new Point(),
+                    new Point(),
+                    this.ActualWidth,
+                    this.ActualHeight,
+                    0,
+                    0,
+                    new Point(),
+                    new Point(),
+                    toItemDiagramLinesCount,
+                    toItemDiagramLineNumber,
+                    "missing-input");
                 return new Point();
+            }
 
             FrameworkElement toItem = (FrameworkElement)_toItem;
 
@@ -2013,9 +2082,12 @@ namespace m0.ZeroTypes.UX
 
             Point pTo = new Point();
 
+            bool inParentHierarchy = false;
+
             if (!useToPoint && toItem != null)
             {
-                if (IsInParentHierarchy(_toItem))
+                inParentHierarchy = IsInParentHierarchy(_toItem);
+                if (inParentHierarchy)
                 {
                     pTo.X = toItemLeftTop.X + toItem.ActualWidth / 2;
                     pTo.Y = toItemLeftTop.Y;
@@ -2049,6 +2121,21 @@ namespace m0.ZeroTypes.UX
                         p.X = thisLeftTop.X + (((double)toItemDiagramLineNumber + 1) / ((double)toItemDiagramLinesCount + 1) * this.ActualWidth);
                         p.Y = tY - this.ActualHeight / 2;
 
+                        DiagramLinePositionLog.LogAnchorLocation(
+                            this,
+                            _toItem,
+                            inParentHierarchy,
+                            thisLeftTop,
+                            toItemLeftTop,
+                            this.ActualWidth,
+                            this.ActualHeight,
+                            toItem.ActualWidth,
+                            toItem.ActualHeight,
+                            pTo,
+                            p,
+                            toItemDiagramLinesCount,
+                            toItemDiagramLineNumber,
+                            "self-start-multi");
                         return p;
                     }
                     else
@@ -2056,6 +2143,21 @@ namespace m0.ZeroTypes.UX
                         p.X = tX + this.ActualWidth / 2;
                         p.Y = thisLeftTop.Y + (((double)(toItemDiagramLinesCount - toItemDiagramLineNumber)) / ((double)toItemDiagramLinesCount + 1) * this.ActualHeight);
 
+                        DiagramLinePositionLog.LogAnchorLocation(
+                            this,
+                            _toItem,
+                            inParentHierarchy,
+                            thisLeftTop,
+                            toItemLeftTop,
+                            this.ActualWidth,
+                            this.ActualHeight,
+                            toItem.ActualWidth,
+                            toItem.ActualHeight,
+                            pTo,
+                            p,
+                            toItemDiagramLinesCount,
+                            toItemDiagramLineNumber,
+                            "self-end-multi");
                         return p;
                     }
                 }
@@ -2093,6 +2195,21 @@ namespace m0.ZeroTypes.UX
                         p.X = tX;
                         p.Y = tY - this.ActualHeight / 2;
 
+                        DiagramLinePositionLog.LogAnchorLocation(
+                            this,
+                            _toItem,
+                            inParentHierarchy,
+                            thisLeftTop,
+                            toItemLeftTop,
+                            this.ActualWidth,
+                            this.ActualHeight,
+                            toItem.ActualWidth,
+                            toItem.ActualHeight,
+                            pTo,
+                            p,
+                            toItemDiagramLinesCount,
+                            toItemDiagramLineNumber,
+                            "self-start");
                         return p;
                     }
                     else
@@ -2100,6 +2217,21 @@ namespace m0.ZeroTypes.UX
                         p.X = tX + this.ActualWidth / 2;
                         p.Y = tY;
 
+                        DiagramLinePositionLog.LogAnchorLocation(
+                            this,
+                            _toItem,
+                            inParentHierarchy,
+                            thisLeftTop,
+                            toItemLeftTop,
+                            this.ActualWidth,
+                            this.ActualHeight,
+                            toItem.ActualWidth,
+                            toItem.ActualHeight,
+                            pTo,
+                            p,
+                            toItemDiagramLinesCount,
+                            toItemDiagramLineNumber,
+                            "self-end");
                         return p;
                     }
                 }
@@ -2129,6 +2261,21 @@ namespace m0.ZeroTypes.UX
                 }
             }
 
+            DiagramLinePositionLog.LogAnchorLocation(
+                this,
+                _toItem,
+                inParentHierarchy,
+                thisLeftTop,
+                toItemLeftTop,
+                this.ActualWidth,
+                this.ActualHeight,
+                toItem.ActualWidth,
+                toItem.ActualHeight,
+                pTo,
+                p,
+                toItemDiagramLinesCount,
+                toItemDiagramLineNumber,
+                "edge");
             return p;
         }
 

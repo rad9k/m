@@ -1334,6 +1334,13 @@ namespace m0.UIWpf.UX
             if (ShouldIgnoreRedundantDiagramLineGeometryRequest(
                     reason))
             {
+                DiagramLinePositionLog.Write(
+                    "RequestAllDiagramLineGeometryUpdate ignore reason=" +
+                    reason +
+                    " suppressLifecycle=" +
+                    ShouldSuppressLifecycleDiagramLineGeometryUpdate() +
+                    " passInProgress=" +
+                    diagramLineGeometryPassInProgress);
                 return;
             }
 
@@ -1345,10 +1352,17 @@ namespace m0.UIWpf.UX
 
             if (SuspendAutomaticDiagramLineUpdates)
             {
+                DiagramLinePositionLog.Write(
+                    "RequestAllDiagramLineGeometryUpdate suspend reason=" +
+                    reason);
                 allDiagramLineGeometryUpdatePendingAfterSuspension =
                     true;
                 return;
             }
+
+            DiagramLinePositionLog.Write(
+                "RequestAllDiagramLineGeometryUpdate reason=" +
+                reason);
 
             if (allDiagramLineGeometryUpdateScheduled)
             {
@@ -1420,6 +1434,9 @@ namespace m0.UIWpf.UX
             if (ShouldIgnoreRedundantDiagramLineGeometryRequest(
                     reason))
             {
+                DiagramLinePositionLog.Write(
+                    "ProcessRequestedDiagramLineGeometryUpdate ignore reason=" +
+                    reason);
                 allDiagramLineGeometryUpdateNeeded = false;
                 return;
             }
@@ -4400,6 +4417,11 @@ namespace m0.UIWpf.UX
 
         public void Paint()
         {
+            DiagramLinePositionLog.Write(
+                "Paint start actualHeight=" +
+                ActualHeight.ToString("0.##") +
+                " isFirstPainted=" + IsFirstPainted);
+
             if (ActualHeight != 0 || IsFirstPainted)
             {
                     ClearAlignmentGuides();
@@ -4472,6 +4494,8 @@ namespace m0.UIWpf.UX
                         EndSuspendAutomaticDiagramLineUpdates();
                         UpdateAllDiagramLineGeometries(
                             "paint-final");
+                        DiagramLinePositionLog.Write(
+                            "Paint paint-final completed");
                         RequestInitialScrollToOccupiedContent();
                         RequestMiniaturesUpdate(true);
                     }
@@ -4503,10 +4527,93 @@ namespace m0.UIWpf.UX
                     if (item != null)
                         item.UpdateDiagramLines();
                 }
+
+                LogDiagramLineEndpointsAfterGeometryPass(reason);
             }
             finally
             {
                 EndDiagramLineGeometryPass();
+            }
+        }
+
+        void LogDiagramLineEndpointsAfterGeometryPass(string reason)
+        {
+            DiagramLinePositionLog.Write(
+                "UpdateAllDiagramLineGeometries reason=" +
+                reason +
+                " itemCount=" + Items_all.Count);
+
+            foreach (IUXItem item in Items_all)
+            {
+                UXItem concreteItem = item as UXItem;
+                if (concreteItem == null)
+                    continue;
+
+                foreach (ILineDecoratorBase line in concreteItem.OwnedDiagramLines)
+                {
+                    if (line == null)
+                        continue;
+
+                    IUXItem fromItem = line.FromDiagramItem;
+                    IUXItem toItem = line.ToItem;
+                    Rect sourceBounds = Rect.Empty;
+                    Rect targetBounds = Rect.Empty;
+
+                    if (Canvas != null)
+                    {
+                        DiagramLineRouter.TryGetVisibleBounds(
+                            fromItem,
+                            Canvas,
+                            out sourceBounds);
+                        DiagramLineRouter.TryGetVisibleBounds(
+                            toItem,
+                            Canvas,
+                            out targetBounds);
+                    }
+
+                    Point start = new Point(line.FromX, line.FromY);
+                    Point end = new Point(line.ToX, line.ToY);
+                    bool startInterior =
+                        DiagramLinePositionLog.IsInteriorPoint(
+                            start,
+                            sourceBounds);
+                    bool endInterior =
+                        DiagramLinePositionLog.IsInteriorPoint(
+                            end,
+                            targetBounds);
+
+                    if (!DiagramLinePositionLog.ShouldLogPair(fromItem, toItem) &&
+                        !startInterior &&
+                        !endInterior)
+                    {
+                        continue;
+                    }
+
+                    DiagramLinePositionLog.Write(
+                        "GeometryPassLine reason=" + reason +
+                        " from=" +
+                        DiagramLinePositionLog.DescribeItem(fromItem) +
+                        " to=" +
+                        DiagramLinePositionLog.DescribeItem(toItem) +
+                        " start=" +
+                        DiagramLinePositionLog.FormatPoint(start) +
+                        " end=" +
+                        DiagramLinePositionLog.FormatPoint(end) +
+                        " sourceBounds=" +
+                        DiagramLinePositionLog.FormatRect(sourceBounds) +
+                        " targetBounds=" +
+                        DiagramLinePositionLog.FormatRect(targetBounds) +
+                        " startInterior=" + startInterior +
+                        " endInterior=" + endInterior +
+                        " startEdgeDistance=" +
+                        DiagramLinePositionLog.DistanceToNearestEdge(
+                            start,
+                            sourceBounds).ToString("0.##") +
+                        " endEdgeDistance=" +
+                        DiagramLinePositionLog.DistanceToNearestEdge(
+                            end,
+                            targetBounds).ToString("0.##"));
+                }
             }
         }
 
@@ -4536,6 +4643,8 @@ namespace m0.UIWpf.UX
                     if (item != null)
                         item.UpdateDiagramLines();
                 }
+
+                LogDiagramLineEndpointsAfterGeometryPass(reason);
             }
             finally
             {

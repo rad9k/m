@@ -1,3 +1,4 @@
+using m0.Foundation;
 using m0.UIWpf.UX;
 using System;
 using System.Collections.Generic;
@@ -642,12 +643,24 @@ namespace m0.ZeroTypes.UX
                 owningVisualiser == null ||
                 owningVisualiser.Canvas == null)
             {
-                return CreateLegacyRoute(
+                DiagramLineRoute missingInputRoute = CreateLegacyRoute(
                     requestedStart,
                     requestedEnd,
                     isSelfRelation,
                     selfRelationX,
                     selfRelationY);
+                DiagramLinePositionLog.LogCreateRoute(
+                    sourceItem,
+                    targetItem,
+                    requestedStart,
+                    requestedEnd,
+                    Rect.Empty,
+                    Rect.Empty,
+                    false,
+                    false,
+                    missingInputRoute,
+                    "legacy-missing-input");
+                return missingInputRoute;
             }
 
             if (!IsFinite(lineWidth) ||
@@ -663,12 +676,24 @@ namespace m0.ZeroTypes.UX
 
             if (isLiveDrag)
             {
-                return CreateLegacyRoute(
+                DiagramLineRoute liveDragRoute = CreateLegacyRoute(
                     requestedStart,
                     requestedEnd,
                     isSelfRelation,
                     selfRelationX,
                     selfRelationY);
+                DiagramLinePositionLog.LogCreateRoute(
+                    sourceItem,
+                    targetItem,
+                    requestedStart,
+                    requestedEnd,
+                    Rect.Empty,
+                    Rect.Empty,
+                    false,
+                    false,
+                    liveDragRoute,
+                    "legacy-live-drag");
+                return liveDragRoute;
             }
 
             if (!TryGetVisibleBounds(
@@ -680,12 +705,24 @@ namespace m0.ZeroTypes.UX
                     owningVisualiser.Canvas,
                     out targetBounds))
             {
-                return CreateLegacyRoute(
+                DiagramLineRoute missingBoundsRoute = CreateLegacyRoute(
                     requestedStart,
                     requestedEnd,
                     isSelfRelation,
                     selfRelationX,
                     selfRelationY);
+                DiagramLinePositionLog.LogCreateRoute(
+                    sourceItem,
+                    targetItem,
+                    requestedStart,
+                    requestedEnd,
+                    sourceBounds,
+                    targetBounds,
+                    false,
+                    false,
+                    missingBoundsRoute,
+                    "legacy-missing-bounds");
+                return missingBoundsRoute;
             }
 
             EndpointCollisionGeometry sourceGeometry =
@@ -712,7 +749,7 @@ namespace m0.ZeroTypes.UX
             if (isSelfRelation ||
                 object.ReferenceEquals(sourceItem, targetItem))
             {
-                return CreateSelfRoute(
+                DiagramLineRoute selfRoute = CreateSelfRoute(
                     sourceItem,
                     sourceBounds,
                     owningVisualiser,
@@ -726,6 +763,18 @@ namespace m0.ZeroTypes.UX
                     endMarkerExtent,
                     preserveRequestedEndpoints,
                     previousRoute);
+                DiagramLinePositionLog.LogCreateRoute(
+                    sourceItem,
+                    targetItem,
+                    requestedStart,
+                    requestedEnd,
+                    sourceBounds,
+                    targetBounds,
+                    false,
+                    false,
+                    selfRoute,
+                    "self");
+                return selfRoute;
             }
 
             Point sourceCenter = GetCenter(sourceBounds);
@@ -1075,6 +1124,18 @@ namespace m0.ZeroTypes.UX
                 targetItem,
                 sourceBlockingGeometry,
                 targetBlockingGeometry);
+
+            DiagramLinePositionLog.LogCreateRoute(
+                sourceItem,
+                targetItem,
+                requestedStart,
+                requestedEnd,
+                sourceBounds,
+                targetBounds,
+                sourceEscapesInward,
+                targetEscapesInward,
+                selectedRoute,
+                "routed");
 
             return selectedRoute;
         }
@@ -1978,6 +2039,14 @@ namespace m0.ZeroTypes.UX
                         Id = idPrefix + "D",
                         Penalty = 0
                     });
+
+                DiagramLinePositionLog.LogRequestedPort(
+                    item,
+                    itemBounds,
+                    requestedAnchor,
+                    requestedEscape,
+                    idPrefix + "D",
+                    escapeInward);
             }
 
             if (!includeCardinalPorts)
@@ -2309,6 +2378,12 @@ namespace m0.ZeroTypes.UX
                 element.ActualWidth <= 0 ||
                 element.ActualHeight <= 0)
             {
+                DiagramLinePositionLog.LogVisibleBounds(
+                    item,
+                    element,
+                    canvas,
+                    bounds,
+                    false);
                 return false;
             }
 
@@ -2351,7 +2426,15 @@ namespace m0.ZeroTypes.UX
                         bounds.Intersect(ancestorBounds);
 
                         if (bounds.IsEmpty)
+                        {
+                            DiagramLinePositionLog.LogVisibleBounds(
+                                item,
+                                element,
+                                canvas,
+                                bounds,
+                                false);
                             return false;
+                        }
                     }
 
                     ancestor = VisualTreeHelper.GetParent(
@@ -2373,13 +2456,28 @@ namespace m0.ZeroTypes.UX
                 }
                 catch
                 {
+                    DiagramLinePositionLog.LogVisibleBounds(
+                        item,
+                        element,
+                        canvas,
+                        bounds,
+                        false);
                     return false;
                 }
             }
 
-            return !bounds.IsEmpty &&
+            bool hasVisibleBounds = !bounds.IsEmpty &&
                 IsFinite(bounds.TopLeft) &&
                 IsFinite(bounds.BottomRight);
+
+            DiagramLinePositionLog.LogVisibleBounds(
+                item,
+                element,
+                canvas,
+                bounds,
+                hasVisibleBounds);
+
+            return hasVisibleBounds;
         }
 
         static List<Point> FindVisibilityPath(
@@ -3584,6 +3682,356 @@ namespace m0.ZeroTypes.UX
             return new Point(
                 Math.Max(minimumX, Math.Min(maximumX, point.X)),
                 Math.Max(minimumY, Math.Min(maximumY, point.Y)));
+        }
+    }
+
+    internal static class DiagramLinePositionLog
+    {
+        const double InteriorMargin = 2.0;
+
+        public static void Write(string what)
+        {
+            if (MinusZero.Instance == null)
+                return;
+
+            MinusZero.Instance.Log(1, "UX.LinePos", what);
+        }
+
+        public static string FormatPoint(Point point)
+        {
+            return point.X.ToString("0.##") + "," + point.Y.ToString("0.##");
+        }
+
+        public static string FormatRect(Rect bounds)
+        {
+            if (bounds.IsEmpty)
+                return "empty";
+
+            return bounds.Left.ToString("0.##") + "," +
+                bounds.Top.ToString("0.##") + " " +
+                bounds.Width.ToString("0.##") + "x" +
+                bounds.Height.ToString("0.##");
+        }
+
+        public static string DescribeItem(IUXItem item)
+        {
+            if (item == null)
+                return "null";
+
+            string value = string.Empty;
+            try
+            {
+                if (item.BaseEdgeTo != null &&
+                    item.BaseEdgeTo.Value != null)
+                {
+                    value = item.BaseEdgeTo.Value.ToString();
+                }
+            }
+            catch
+            {
+            }
+
+            return item.GetType().Name + ":" + value;
+        }
+
+        public static bool ContainsInterestingName(IUXItem item)
+        {
+            if (item == null)
+                return false;
+
+            if (item is CodeItem)
+                return true;
+
+            string description = DescribeItem(item);
+            return description.IndexOf(
+                    "CreateTestData",
+                    StringComparison.OrdinalIgnoreCase) >= 0 ||
+                description.IndexOf(
+                    "code linear",
+                    StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        public static bool IsContainerChildLine(
+            IUXItem firstItem,
+            IUXItem secondItem)
+        {
+            if (firstItem == null || secondItem == null)
+                return false;
+
+            return (firstItem is IUXContainer &&
+                    DiagramLineRouter.IsNestedInContainer(
+                        firstItem,
+                        secondItem)) ||
+                (secondItem is IUXContainer &&
+                    DiagramLineRouter.IsNestedInContainer(
+                        secondItem,
+                        firstItem));
+        }
+
+        public static bool ShouldLogPair(
+            IUXItem firstItem,
+            IUXItem secondItem)
+        {
+            return ContainsInterestingName(firstItem) ||
+                ContainsInterestingName(secondItem) ||
+                IsContainerChildLine(firstItem, secondItem);
+        }
+
+        public static double DistanceToNearestEdge(
+            Point point,
+            Rect bounds)
+        {
+            if (bounds.IsEmpty)
+                return double.NaN;
+
+            double leftDistance = Math.Abs(point.X - bounds.Left);
+            double rightDistance = Math.Abs(point.X - bounds.Right);
+            double topDistance = Math.Abs(point.Y - bounds.Top);
+            double bottomDistance = Math.Abs(point.Y - bounds.Bottom);
+            return Math.Min(
+                Math.Min(leftDistance, rightDistance),
+                Math.Min(topDistance, bottomDistance));
+        }
+
+        public static bool IsInteriorPoint(Point point, Rect bounds)
+        {
+            if (bounds.IsEmpty)
+                return false;
+
+            return point.X > bounds.Left + InteriorMargin &&
+                point.X < bounds.Right - InteriorMargin &&
+                point.Y > bounds.Top + InteriorMargin &&
+                point.Y < bounds.Bottom - InteriorMargin;
+        }
+
+        public static bool TryGetFullBounds(
+            FrameworkElement element,
+            Canvas canvas,
+            out Rect bounds)
+        {
+            bounds = Rect.Empty;
+            if (element == null ||
+                canvas == null ||
+                element.ActualWidth <= 0 ||
+                element.ActualHeight <= 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                Point leftTop = element.TranslatePoint(
+                    new Point(0, 0),
+                    canvas);
+                bounds = new Rect(
+                    leftTop,
+                    new System.Windows.Size(
+                        element.ActualWidth,
+                        element.ActualHeight));
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static void LogCreateRoute(
+            IUXItem sourceItem,
+            IUXItem targetItem,
+            Point requestedStart,
+            Point requestedEnd,
+            Rect sourceBounds,
+            Rect targetBounds,
+            bool sourceEscapesInward,
+            bool targetEscapesInward,
+            DiagramLineRoute route,
+            string routeKind)
+        {
+            Point routeStart = route == null
+                ? requestedStart
+                : route.StartPoint;
+            Point routeEnd = route == null
+                ? requestedEnd
+                : route.EndPoint;
+
+            bool startInterior = IsInteriorPoint(
+                routeStart,
+                sourceBounds);
+            bool endInterior = IsInteriorPoint(
+                routeEnd,
+                targetBounds);
+            bool requestedStartInterior = IsInteriorPoint(
+                requestedStart,
+                sourceBounds);
+            bool requestedEndInterior = IsInteriorPoint(
+                requestedEnd,
+                targetBounds);
+
+            if (!ShouldLogPair(sourceItem, targetItem) &&
+                !startInterior &&
+                !endInterior &&
+                !requestedStartInterior &&
+                !requestedEndInterior)
+            {
+                return;
+            }
+
+            string sourcePort = route == null
+                ? string.Empty
+                : route.SourcePortId;
+            string targetPort = route == null
+                ? string.Empty
+                : route.TargetPortId;
+            string status = route == null
+                ? "null"
+                : route.Status.ToString();
+
+            Write(
+                "CreateRoute kind=" + routeKind +
+                " from=" + DescribeItem(sourceItem) +
+                " to=" + DescribeItem(targetItem) +
+                " requestedStart=" + FormatPoint(requestedStart) +
+                " requestedEnd=" + FormatPoint(requestedEnd) +
+                " sourceBounds=" + FormatRect(sourceBounds) +
+                " targetBounds=" + FormatRect(targetBounds) +
+                " sourceEscapesInward=" + sourceEscapesInward +
+                " targetEscapesInward=" + targetEscapesInward +
+                " routeStart=" + FormatPoint(routeStart) +
+                " routeEnd=" + FormatPoint(routeEnd) +
+                " sourcePort=" + sourcePort +
+                " targetPort=" + targetPort +
+                " status=" + status +
+                " requestedStartInterior=" + requestedStartInterior +
+                " requestedEndInterior=" + requestedEndInterior +
+                " startInterior=" + startInterior +
+                " endInterior=" + endInterior +
+                " startEdgeDistance=" +
+                    DistanceToNearestEdge(routeStart, sourceBounds).ToString("0.##") +
+                " endEdgeDistance=" +
+                    DistanceToNearestEdge(routeEnd, targetBounds).ToString("0.##"));
+        }
+
+        public static void LogRequestedPort(
+            IUXItem item,
+            Rect itemBounds,
+            Point requestedAnchor,
+            Point requestedEscape,
+            string portId,
+            bool escapeInward)
+        {
+            bool interior = IsInteriorPoint(
+                requestedAnchor,
+                itemBounds);
+
+            if (!ContainsInterestingName(item) &&
+                !interior)
+            {
+                return;
+            }
+
+            Write(
+                "BuildPorts port=" + portId +
+                " item=" + DescribeItem(item) +
+                " bounds=" + FormatRect(itemBounds) +
+                " requestedAnchor=" + FormatPoint(requestedAnchor) +
+                " requestedEscape=" + FormatPoint(requestedEscape) +
+                " escapeInward=" + escapeInward +
+                " interior=" + interior +
+                " edgeDistance=" +
+                    DistanceToNearestEdge(
+                        requestedAnchor,
+                        itemBounds).ToString("0.##"));
+        }
+
+        public static void LogVisibleBounds(
+            IUXItem item,
+            FrameworkElement element,
+            Canvas canvas,
+            Rect visibleBounds,
+            bool hasVisibleBounds)
+        {
+            Rect fullBounds;
+            bool hasFullBounds = TryGetFullBounds(
+                element,
+                canvas,
+                out fullBounds);
+
+            bool clipped = hasVisibleBounds &&
+                hasFullBounds &&
+                (Math.Abs(visibleBounds.Left - fullBounds.Left) > 0.5 ||
+                 Math.Abs(visibleBounds.Top - fullBounds.Top) > 0.5 ||
+                 Math.Abs(visibleBounds.Width - fullBounds.Width) > 0.5 ||
+                 Math.Abs(visibleBounds.Height - fullBounds.Height) > 0.5);
+
+            if (!ContainsInterestingName(item) &&
+                !clipped &&
+                hasVisibleBounds)
+            {
+                return;
+            }
+
+            Write(
+                "TryGetVisibleBounds item=" + DescribeItem(item) +
+                " hasVisibleBounds=" + hasVisibleBounds +
+                " visibleBounds=" + FormatRect(visibleBounds) +
+                " fullBounds=" + FormatRect(fullBounds) +
+                " clipped=" + clipped +
+                " actual=" +
+                    (element == null
+                        ? "null"
+                        : element.ActualWidth.ToString("0.##") +
+                            "x" +
+                            element.ActualHeight.ToString("0.##")));
+        }
+
+        public static void LogAnchorLocation(
+            IUXItem thisItem,
+            IUXItem toItem,
+            bool inParentHierarchy,
+            Point thisLeftTop,
+            Point toItemLeftTop,
+            double thisWidth,
+            double thisHeight,
+            double toWidth,
+            double toHeight,
+            Point aimPoint,
+            Point result,
+            int lineCount,
+            int lineNumber,
+            string stage)
+        {
+            Rect thisBounds = new Rect(
+                thisLeftTop,
+                new System.Windows.Size(
+                    Math.Max(0, thisWidth),
+                    Math.Max(0, thisHeight)));
+            bool interior = IsInteriorPoint(result, thisBounds);
+
+            if (!ShouldLogPair(thisItem, toItem) &&
+                !interior)
+            {
+                return;
+            }
+
+            Write(
+                "GetLineAnchorLocation stage=" + stage +
+                " this=" + DescribeItem(thisItem) +
+                " to=" + DescribeItem(toItem) +
+                " inParentHierarchy=" + inParentHierarchy +
+                " thisLeftTop=" + FormatPoint(thisLeftTop) +
+                " toLeftTop=" + FormatPoint(toItemLeftTop) +
+                " thisSize=" + thisWidth.ToString("0.##") +
+                    "x" + thisHeight.ToString("0.##") +
+                " toSize=" + toWidth.ToString("0.##") +
+                    "x" + toHeight.ToString("0.##") +
+                " aim=" + FormatPoint(aimPoint) +
+                " result=" + FormatPoint(result) +
+                " lineCount=" + lineCount +
+                " lineNumber=" + lineNumber +
+                " interior=" + interior +
+                " edgeDistance=" +
+                    DistanceToNearestEdge(result, thisBounds).ToString("0.##"));
         }
     }
 }
