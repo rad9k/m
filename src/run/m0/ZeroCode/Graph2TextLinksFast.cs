@@ -171,10 +171,20 @@ namespace m0.ZeroCode
                     continue;
                 }
 
-                bool includeMeta = !Graph2TextProcessingFast.IsNullOrEmpty(e.Meta) &&
-                    (force || !VertexOperations.IsToVertexEnoughToIdentifyEdge(e.From, e.To));
+                bool metaIsNullOrEmpty = Graph2TextProcessingFast.IsNullOrEmpty(e.Meta);
+                bool toVertexEnough = VertexOperations.IsToVertexEnoughToIdentifyEdge(e.From, e.To);
+                bool toValueIsEmpty =
+                    e.To.Value == null ||
+                    GeneralUtil.CompareStrings(e.To.Value, "");
+                // Empty To cannot appear in the link. Keep meta, including $Empty,
+                // so the segment is $Empty: rather than a trailing slash.
+                bool includeMeta = toValueIsEmpty ||
+                    (!metaIsNullOrEmpty &&
+                    (force || !toVertexEnough));
                 // Ordinary imports use a leading ':' to select by value, unlike meta imports.
+                // Empty To still needs the trailing meta separator, so keep Meta: form.
                 bool leadingSeparator = isRelativeToImport && !isImportMeta &&
+                    !toValueIsEmpty &&
                     (!includeMeta || (!force && !Graph2TextProcessingFast.IsNullOrEmpty(e.To)));
                 if (leadingSeparator)
                     s.Append(dict.MetaSeparator);

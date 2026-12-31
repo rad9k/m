@@ -696,8 +696,21 @@ namespace m0.Graph
 
         public static string GetQueryStringPart_MetaMode(FormalTextLanguageDictinaries dict, IVertex meta, IVertex to)
         {
+            bool toValueIsEmpty =
+                to == null ||
+                to.Value == null ||
+                GeneralUtil.CompareStrings(to.Value, "");
+
+            // Empty To cannot identify the edge by value. Keep $Empty: so the
+            // path segment stays a resolvable meta query instead of "".
             if (GeneralUtil.CompareStrings(meta.ToString(), "$Empty"))
+            {
+                if (toValueIsEmpty)
+                    return ZeroCodeCommon.stringToPossiblyEscapedString(dict, "$Empty") +
+                        dict.MetaSeparator;
+
                 return ZeroCodeCommon.stringToPossiblyEscapedString(dict, to.ToString());
+            }
             else
                 return ZeroCodeCommon.stringToPossiblyEscapedString(dict, meta.ToString()) + dict.MetaSeparator + ZeroCodeCommon.stringToPossiblyEscapedString(dict, to.ToString());
         }
@@ -733,6 +746,15 @@ namespace m0.Graph
                 IsMetaOnlyEnoughToIdentifyEdge(e);
             bool isToEnough = VertexOperations.IsToVertexEnoughToIdentifyEdge(e.From, e.To);
             bool isMetaAndToEnough = VertexOperations.IsMetaAndToVertexEnoughToIdentifyEdge(e.From, e.Meta, e.To);
+            bool toValueIsEmpty =
+                e.To == null ||
+                e.To.Value == null ||
+                GeneralUtil.CompareStrings(e.To.Value, "");
+
+            // A unique empty To still cannot be written as a path segment.
+            // Force the meta form so the address is Meta: rather than "".
+            if (toValueIsEmpty)
+                isToEnough = false;
 
             if (useMetaOnly)
             {
