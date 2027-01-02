@@ -1304,6 +1304,7 @@ namespace m0.UIWpf.UX
                         hasOrchestrationReason = true;
                         break;
                     case "item-sizechanged":
+                    case "inner-canvas-sizechanged":
                         hasSizeChangedReason = true;
                         break;
                     default:
@@ -1315,11 +1316,14 @@ namespace m0.UIWpf.UX
             if (!hasAnyPart || hasNonRedundantReason)
                 return false;
 
+            // Real layout size changes must refresh line endpoints even inside
+            // the lifecycle suppression window. UXItem only forwards
+            // item-sizechanged here when Width/Height actually changed.
+            if (hasSizeChangedReason)
+                return false;
+
             if (diagramLineGeometryPassInProgress)
                 return true;
-
-            if (hasSizeChangedReason)
-                return ShouldSuppressLifecycleDiagramLineGeometryUpdate();
 
             return hasOrchestrationReason &&
                 skipLifecycleDiagramLineGeometryRequests;
@@ -1421,6 +1425,13 @@ namespace m0.UIWpf.UX
                     reason))
             {
                 allDiagramLineGeometryUpdateNeeded = false;
+                return;
+            }
+
+            if (diagramLineGeometryPassInProgress)
+            {
+                allDiagramLineGeometryUpdateNeeded = true;
+                RequestAllDiagramLineGeometryUpdate(reason);
                 return;
             }
 

@@ -142,7 +142,9 @@ namespace m0.ZeroTypes.UX
         private void UXItem_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             RequestDiagramLineGeometryUpdateForLayoutChange(
-                "item-sizechanged");
+                "item-sizechanged",
+                e.PreviousSize,
+                e.NewSize);
 
             if (!IsSelected)
                 return;
@@ -199,13 +201,34 @@ namespace m0.ZeroTypes.UX
         void InnerCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             RequestDiagramLineGeometryUpdateForLayoutChange(
-                "inner-canvas-sizechanged");
+                "inner-canvas-sizechanged",
+                e.PreviousSize,
+                e.NewSize);
         }
 
-        void RequestDiagramLineGeometryUpdateForLayoutChange(string reason)
+        const double MeaningfulLayoutSizeChangeEpsilon = 0.5;
+
+        static bool HasMeaningfulLayoutSizeChange(
+            System.Windows.Size previousSize,
+            System.Windows.Size newSize)
+        {
+            return Math.Abs(previousSize.Width - newSize.Width) >
+                    MeaningfulLayoutSizeChangeEpsilon ||
+                Math.Abs(previousSize.Height - newSize.Height) >
+                    MeaningfulLayoutSizeChangeEpsilon;
+        }
+
+        void RequestDiagramLineGeometryUpdateForLayoutChange(
+            string reason,
+            System.Windows.Size previousSize,
+            System.Windows.Size newSize)
         {
             UXVisualiser owningUxVisualiser =
                 OwningVisualiser as UXVisualiser;
+            bool hasMeaningfulLayoutSizeChange =
+                HasMeaningfulLayoutSizeChange(
+                    previousSize,
+                    newSize);
 
             if (owningUxVisualiser != null &&
                 owningUxVisualiser.SuspendAutomaticDiagramLineUpdates)
@@ -223,8 +246,9 @@ namespace m0.ZeroTypes.UX
 
             if (owningUxVisualiser != null)
             {
-                if (owningUxVisualiser
-                    .ShouldSuppressLifecycleDiagramLineGeometryUpdate())
+                if (!hasMeaningfulLayoutSizeChange &&
+                    owningUxVisualiser
+                        .ShouldSuppressLifecycleDiagramLineGeometryUpdate())
                 {
                     return;
                 }
